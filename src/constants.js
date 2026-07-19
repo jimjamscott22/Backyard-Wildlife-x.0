@@ -1,0 +1,38 @@
+export const PALETTE = Object.freeze({
+  grass: 0x8fbf5e, grassAlt: 0x85b455, soil: 0xc79a6b,
+  fenceRail: 0xb5854f, fencePost: 0x96683a, sky: 0xffe3b3,
+  hemisphereGround: 0x7a9a4b, sun: 0xffd9a0, bird: 0x6ba8d9,
+  birdBelly: 0xf2a65a, squirrel: 0xc2703e, chipmunk: 0xd9a05b,
+  chipmunkStripe: 0xfff0cf, panel: 0xfff6e5, text: 0x6b4e2e,
+  acorn: 0xc9762f, black: 0x1f1912, hover: 0xffffff, invalid: 0xd9534f,
+});
+
+export const WORLD = Object.freeze({
+  gridSize: 8, tileSize: 1, halfExtent: 4, fenceBoundary: 4.45,
+  animalCap: 8, feederCapacity: 2, maxFrameDeltaSeconds: 0.05,
+});
+
+export const TIMING = Object.freeze({
+  spawnCheckMs: 6000, acornTickMs: 10000, tokenLifetimeMs: 15000,
+  feedMinSeconds: 8, feedMaxSeconds: 14, birdbathFeedMultiplier: 1.25,
+  chipmunkDartSeconds: 0.45, chipmunkPauseSeconds: 0.18,
+});
+
+export const ITEMS = Object.freeze({
+  birdFeeder: Object.freeze({ id: 'birdFeeder', name: 'Bird Feeder', cost: 25, kind: 'attractor', speciesId: 'bird' }),
+  berryBush: Object.freeze({ id: 'berryBush', name: 'Berry Bush', cost: 35, kind: 'attractor', speciesId: 'chipmunk' }),
+  peanutPlatform: Object.freeze({ id: 'peanutPlatform', name: 'Peanut Platform', cost: 40, kind: 'attractor', speciesId: 'squirrel' }),
+  birdbath: Object.freeze({ id: 'birdbath', name: 'Birdbath', cost: 50, kind: 'booster', speciesId: null }),
+});
+
+export const SPECIES = Object.freeze({
+  bird: Object.freeze({ id: 'bird', name: 'Bird', speed: 3.5, tokenValue: 2, itemId: 'birdFeeder' }),
+  squirrel: Object.freeze({ id: 'squirrel', name: 'Squirrel', speed: 2.5, tokenValue: 3, itemId: 'peanutPlatform' }),
+  chipmunk: Object.freeze({ id: 'chipmunk', name: 'Chipmunk', speed: 3, tokenValue: 4, itemId: 'berryBush' }),
+});
+
+export const INITIAL_STATE = Object.freeze({
+  balance: 100,
+  selectedItemId: 'birdFeeder',
+  visitCounts: Object.freeze({ bird: 0, squirrel: 0, chipmunk: 0 }),
+});
