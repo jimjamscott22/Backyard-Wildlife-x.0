@@ -61,6 +61,11 @@ html, body {
   margin: 0;
 }
 
+.sidebar-panel h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
 .balance-display {
   font-size: 1.1rem;
   font-weight: 700;
