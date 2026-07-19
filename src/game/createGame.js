@@ -1,0 +1,57 @@
+import { WORLD } from '../constants.js';
+import { createScene } from '../scene/createScene.js';
+import { createYard } from '../scene/createYard.js';
+import { createCameraController } from '../scene/cameraController.js';
+import { createGameState } from '../systems/gameState.js';
+import { createGridPlacement } from '../systems/gridPlacement.js';
+import { createSpawnDirector } from '../systems/spawnDirector.js';
+import { createTokenSystem } from '../systems/tokenSystem.js';
+import { createSidebar } from '../ui/createSidebar.js';
+
+export const clampFrameDelta = (seconds) => Math.min(Math.max(seconds, 0), WORLD.maxFrameDeltaSeconds);
+
+export function createGame({ canvasRegion, sidebarRegion, random = Math.random }) {
+  const sceneApi = createScene(canvasRegion);
+  const yard = createYard();
+  sceneApi.scene.add(yard.group);
+  const state = createGameState();
+  const agents = [];
+  const cameraController = createCameraController({ camera: sceneApi.camera, domElement: sceneApi.renderer.domElement });
+  const tokenSystem = createTokenSystem({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, agents, state });
+  const placement = createGridPlacement({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, tiles: yard.tiles, state, cameraController, wasPointerConsumed: tokenSystem.wasPointerConsumed });
+  const spawnDirector = createSpawnDirector({ scene: sceneApi.scene, state, agents, random });
+  const sidebar = createSidebar({ container: sidebarRegion, state, onZoom: cameraController.setZoom, onToggleTopDown: cameraController.toggleTopDown });
+
+  const update = (rawDelta) => {
+    const delta = clampFrameDelta(rawDelta);
+    spawnDirector.update(delta);
+    agents.forEach((agent) => agent.update(delta));
+    for (let index = agents.length - 1; index >= 0; index -= 1) if (agents[index].isDespawned()) agents.splice(index, 1);
+    tokenSystem.update(delta);
+    placement.update();
+    sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
+  };
+
+  const debug = {
+    getSnapshot: () => ({ ...state.getState(), placements: [...state.getState().placements.keys()] }),
+    getCameraPosition: () => sceneApi.camera.position.toArray(),
+    getTileScreenPosition: (tileKey) => {
+      const tile = yard.tiles.find((candidate) => candidate.key === tileKey);
+      const vector = tile.center.clone().project(sceneApi.camera);
+      const rect = sceneApi.renderer.domElement.getBoundingClientRect();
+      return { x: rect.left + (vector.x + 1) * rect.width / 2, y: rect.top + (1 - vector.y) * rect.height / 2 };
+    },
+  };
+
+  sceneApi.resize();
+
+  return {
+    update,
+    resize: sceneApi.resize,
+    debug,
+    destroy() {
+      sidebar.destroy(); placement.destroy(); tokenSystem.destroy(); spawnDirector.destroy();
+      cameraController.destroy(); sceneApi.destroy();
+    },
+  };
+}

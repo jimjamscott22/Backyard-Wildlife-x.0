@@ -50,7 +50,7 @@ export function createCameraController({ camera, domElement }) {
   domElement.addEventListener('pointerup', onPointerUp);
 
   let frameId = requestAnimationFrame(function tick() {
-    controls.update();
+    if (!isTopDown) controls.update();
     frameId = requestAnimationFrame(tick);
   });
 
