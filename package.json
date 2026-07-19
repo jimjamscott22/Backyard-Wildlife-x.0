@@ -1,0 +1,21 @@
+{
+  "name": "backyard-wildlife-sanctuary",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": { "three": "0.185.1" },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "vite": "8.1.5",
+    "vitest": "4.1.10"
+  }
+}

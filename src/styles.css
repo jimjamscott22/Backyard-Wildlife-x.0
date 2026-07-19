@@ -1,0 +1,171 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: "Nunito", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  background: #ffe3b3;
+  color: #6b4e2e;
+}
+
+#app {
+  height: 100%;
+  width: 100%;
+}
+
+#game-shell {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+#canvas-region {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#canvas-region canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#sidebar-region {
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.sidebar-panel {
+  height: 100%;
+  background: #fff6e5;
+  color: #6b4e2e;
+  padding: 1.25rem;
+  box-shadow: -4px 0 16px rgba(107, 78, 46, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sidebar-panel h1 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.sidebar-panel h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.balance-display {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.item-button {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: #fff;
+  color: #6b4e2e;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.item-button:focus-visible,
+.control-button:focus-visible,
+.zoom-slider:focus-visible {
+  outline: 3px solid #c9762f;
+  outline-offset: 2px;
+}
+
+.item-button.is-selected {
+  border-color: #c9762f;
+  background: #ffe9cf;
+}
+
+.item-button:disabled {
+  color: #a89078;
+  background: #f2ead9;
+  cursor: not-allowed;
+}
+
+.camera-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.zoom-slider {
+  width: 100%;
+  min-height: 44px;
+}
+
+.control-button {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 2px solid #c9762f;
+  background: #fff;
+  color: #6b4e2e;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.checklist-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+
+.checklist-row.is-visited::before {
+  content: "\2713 ";
+  color: #c9762f;
+  font-weight: 700;
+}
+
+.webgl-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  padding: 2rem;
+  text-align: center;
+  font-size: 1.1rem;
+  color: #6b4e2e;
+  background: #fff6e5;
+}
+
+@media (max-width: 900px) {
+  #game-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 30vw);
+  }
+}

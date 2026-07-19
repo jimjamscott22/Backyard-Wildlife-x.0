@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { ITEMS, PALETTE, SPECIES, TIMING, WORLD } from '../../src/constants.js';
+
+describe('game constants', () => {
+  it('preserves the intentional starting-attractor economy', () => {
+    expect(ITEMS.birdFeeder.cost + ITEMS.berryBush.cost + ITEMS.peanutPlatform.cost).toBe(100);
+    expect(ITEMS.birdbath.cost).toBe(50);
+  });
+
+  it('locks simulation timing and caps', () => {
+    expect(TIMING).toMatchObject({ spawnCheckMs: 6000, acornTickMs: 10000, tokenLifetimeMs: 15000 });
+    expect(WORLD).toMatchObject({ gridSize: 8, animalCap: 8, feederCapacity: 2 });
+  });
+
+  it('locks palette and species values', () => {
+    expect(PALETTE.sky).toBe(0xffe3b3);
+    expect(SPECIES).toMatchObject({
+      bird: { speed: 3.5, tokenValue: 2, itemId: 'birdFeeder' },
+      squirrel: { speed: 2.5, tokenValue: 3, itemId: 'peanutPlatform' },
+      chipmunk: { speed: 3, tokenValue: 4, itemId: 'berryBush' },
+    });
+  });
+});
