@@ -1,13 +1,6 @@
 import * as THREE from 'three';
 import { PALETTE } from '../constants.js';
-
-const FRUSTUM_HEIGHT = 11;
-
-function getOrthographicBounds(width, height, frustumHeight = FRUSTUM_HEIGHT) {
-  const halfHeight = frustumHeight / 2;
-  const halfWidth = halfHeight * (width / Math.max(height, 1));
-  return { left: -halfWidth, right: halfWidth, top: halfHeight, bottom: -halfHeight };
-}
+import { getOrthographicBounds } from './cameraController.js';
 
 function showWebglError(canvasRegion, error) {
   console.error('Backyard Wildlife Sanctuary failed to start the WebGL renderer.', error);
