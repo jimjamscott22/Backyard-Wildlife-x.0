@@ -27,4 +27,39 @@ describe('animal agent', () => {
     for (let i = 0; i < 200 && !agent.isDespawned(); i += 1) agent.update(0.05);
     expect(agent.isDespawned()).toBe(true);
   });
+
+  const distantFeeder = () => ({ tileKey: '4:4', itemId: 'peanutPlatform', object3d: { position: new THREE.Vector3(0, 0, 0) } });
+
+  it('bobs the squirrel upward with a hop while approaching', () => {
+    const agent = createAnimalAgent({
+      id: 'squirrel-1', speciesId: 'squirrel', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(3, 0, 3), random: () => 0, hasBirdbath: () => false,
+    });
+    agent.update(0.01); // ENTER -> APPROACH
+    let maxHeight = 0;
+    for (let i = 0; i < 40; i += 1) {
+      agent.update(0.02);
+      if (agent.state !== 'APPROACH') break;
+      maxHeight = Math.max(maxHeight, agent.model.position.y);
+    }
+    // The squirrel's approach hop lifts it well above the ground line (amplitude ~0.18).
+    expect(maxHeight).toBeGreaterThan(0.05);
+  });
+
+  it('pauses the chipmunk between darts', () => {
+    const agent = createAnimalAgent({
+      id: 'chipmunk-1', speciesId: 'chipmunk', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(2, 0, 2), random: () => 0, hasBirdbath: () => false,
+    });
+    agent.update(0.01); // ENTER -> APPROACH, movement cycle untouched
+    const startX = agent.model.position.x;
+
+    // A 0.5s step lands inside the pause window (dart 0.45s + pause 0.18s), so no ground travel.
+    agent.update(0.5);
+    expect(agent.model.position.x).toBeCloseTo(startX, 10);
+
+    // A follow-up step re-enters the dart window, so the chipmunk advances toward the feeder.
+    agent.update(0.3);
+    expect(agent.model.position.x).toBeLessThan(startX);
+  });
 });
