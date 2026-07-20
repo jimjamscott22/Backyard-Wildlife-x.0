@@ -49,12 +49,14 @@ export function createCameraController({ camera, domElement }) {
   domElement.addEventListener('pointermove', onPointerMove);
   domElement.addEventListener('pointerup', onPointerUp);
 
-  let frameId = requestAnimationFrame(function tick() {
-    if (!isTopDown) controls.update();
-    frameId = requestAnimationFrame(tick);
-  });
-
   return {
+    update() {
+      // OrbitControls damping is advanced from the single authoritative game loop rather than a
+      // private RAF loop, so the camera stays in lock-step with rendering and there is exactly one
+      // animation frame to cancel on teardown. Skipped in top-down mode so the manually-set
+      // overhead position is not overwritten each frame.
+      if (!isTopDown) controls.update();
+    },
     setZoom(value) {
       camera.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
       camera.updateProjectionMatrix();
@@ -81,7 +83,6 @@ export function createCameraController({ camera, domElement }) {
       return value;
     },
     destroy() {
-      cancelAnimationFrame(frameId);
       domElement.removeEventListener('pointerdown', onPointerDown);
       domElement.removeEventListener('pointermove', onPointerMove);
       domElement.removeEventListener('pointerup', onPointerUp);
