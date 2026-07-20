@@ -29,6 +29,7 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     for (let index = agents.length - 1; index >= 0; index -= 1) if (agents[index].isDespawned()) agents.splice(index, 1);
     tokenSystem.update(delta);
     placement.update();
+    cameraController.update(delta);
     sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
   };
 

@@ -22,7 +22,10 @@ export function createGridPlacement({ scene, camera, domElement, tiles, state, c
   const raycaster = new THREE.Raycaster();
   const tileMeshes = tiles.map((tile) => tile.mesh);
 
-  const previewMaterial = createMaterial(PALETTE.hover, { transparent: true, opacity: 0.35 });
+  // The preview mesh mutates its own material's color and opacity every frame, so it must not
+  // share a cached material instance — otherwise any other mesh requesting the same
+  // (color, transparent, opacity) tuple would inherit the preview's last-set state.
+  const previewMaterial = createMaterial(PALETTE.hover, { transparent: true, opacity: 0.35, shared: false });
   const preview = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.04, 0.94), previewMaterial);
   preview.visible = false;
   scene.add(preview);
@@ -124,6 +127,8 @@ export function createGridPlacement({ scene, camera, domElement, tiles, state, c
       window.removeEventListener('keydown', onKeyDown);
       unsubscribe();
       scene.remove(preview);
+      preview.geometry.dispose();
+      previewMaterial.dispose();
     },
   };
 }
