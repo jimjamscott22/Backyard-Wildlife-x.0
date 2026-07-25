@@ -35,6 +35,11 @@ export function createSidebar({ container, state, onZoom, onToggleTopDown }) {
   balanceValue.dataset.testid = 'acorn-balance';
   balanceDisplay.append(balanceLabel, balanceValue);
 
+  const collectionHint = document.createElement('p');
+  collectionHint.className = 'collection-hint';
+  collectionHint.dataset.testid = 'collection-hint';
+  collectionHint.textContent = 'Click the acorns that appear above visiting animals to collect them.';
+
   const itemList = document.createElement('div');
   itemList.className = 'item-list';
   const itemButtons = new Map();
@@ -100,7 +105,7 @@ export function createSidebar({ container, state, onZoom, onToggleTopDown }) {
     checklistRows.set(species.id, { row, count });
   }
 
-  panel.append(title, balanceDisplay, itemList, cameraControls, checklistTitle, checklist);
+  panel.append(title, balanceDisplay, collectionHint, itemList, cameraControls, checklistTitle, checklist);
   container.appendChild(panel);
 
   const stopPropagation = (event) => event.stopPropagation();

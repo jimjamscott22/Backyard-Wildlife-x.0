@@ -5,6 +5,14 @@ export const PALETTE = Object.freeze({
   birdBelly: 0xf2a65a, squirrel: 0xc2703e, chipmunk: 0xd9a05b,
   chipmunkStripe: 0xfff0cf, panel: 0xfff6e5, text: 0x6b4e2e,
   acorn: 0xc9762f, black: 0x1f1912, hover: 0xffffff, invalid: 0xd9534f,
+  // Lighter and warmer than the mown lawn so the ground beyond the fence reads as sunlit distance
+  // and stays in key with the warm palette instead of walling the frame with saturated green.
+  outerGround: 0xa3bd6b, treeTrunk: 0x8a6236, treeCanopy: 0x5f8f43,
+  treeCanopyAlt: 0x6fa04d, tuft: 0x7cae4f, tuftAlt: 0x93c268,
+  // Near-white so butterflies read as cabbage whites rather than being mistaken for the gold and
+  // rust falling leaves they share the air with.
+  glow: 0xffdca8, butterflyWing: 0xfff3e2, butterflyBody: 0x5a4632,
+  leafGold: 0xd9a04a, leafRust: 0xb9663a, leafGreen: 0x8fae4f,
 });
 
 export const WORLD = Object.freeze({

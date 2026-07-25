@@ -151,6 +151,47 @@ html, body {
   font-weight: 700;
 }
 
+.floating-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.floating-text {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 #a4571c, 0 0 6px rgba(107, 78, 46, 0.6);
+  white-space: nowrap;
+  animation: floating-text-rise 800ms ease-out forwards;
+}
+
+@keyframes floating-text-rise {
+  from { transform: translate(-50%, 0); opacity: 1; }
+  to { transform: translate(-50%, -42px); opacity: 0; }
+}
+
+@keyframes floating-text-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-text {
+    animation: floating-text-fade 800ms ease-out forwards;
+  }
+}
+
+.collection-hint {
+  margin: -0.75rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: #8a6a45;
+}
+
 .webgl-error {
   display: flex;
   align-items: center;

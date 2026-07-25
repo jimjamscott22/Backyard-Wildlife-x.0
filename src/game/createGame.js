@@ -1,12 +1,16 @@
 import { WORLD } from '../constants.js';
 import { createScene } from '../scene/createScene.js';
 import { createYard } from '../scene/createYard.js';
+import { createSurroundings } from '../scene/createSurroundings.js';
+import { createAmbientLife } from '../scene/createAmbientLife.js';
+import { createFeederAnimator } from '../systems/feederAnimator.js';
 import { createCameraController } from '../scene/cameraController.js';
 import { createGameState } from '../systems/gameState.js';
 import { createGridPlacement } from '../systems/gridPlacement.js';
 import { createSpawnDirector } from '../systems/spawnDirector.js';
 import { createTokenSystem } from '../systems/tokenSystem.js';
 import { createSidebar } from '../ui/createSidebar.js';
+import { createFloatingTextLayer } from '../ui/floatingText.js';
 
 export const clampFrameDelta = (seconds) => Math.min(Math.max(seconds, 0), WORLD.maxFrameDeltaSeconds);
 
@@ -14,13 +18,29 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
   const sceneApi = createScene(canvasRegion);
   const yard = createYard();
   sceneApi.scene.add(yard.group);
+  sceneApi.scene.add(createSurroundings().group);
+  const ambientLife = createAmbientLife();
+  sceneApi.scene.add(ambientLife.group);
   const state = createGameState();
   const agents = [];
   const cameraController = createCameraController({ camera: sceneApi.camera, domElement: sceneApi.renderer.domElement });
-  const tokenSystem = createTokenSystem({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, agents, state });
+  const floatingText = createFloatingTextLayer({
+    container: canvasRegion,
+    camera: sceneApi.camera,
+    domElement: sceneApi.renderer.domElement,
+  });
+  const tokenSystem = createTokenSystem({
+    scene: sceneApi.scene,
+    camera: sceneApi.camera,
+    domElement: sceneApi.renderer.domElement,
+    agents,
+    state,
+    onCollect: (worldPosition, value) => floatingText.spawn(worldPosition, `+${value}`),
+  });
   const placement = createGridPlacement({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, tiles: yard.tiles, state, cameraController, wasPointerConsumed: tokenSystem.wasPointerConsumed });
   const spawnDirector = createSpawnDirector({ scene: sceneApi.scene, state, agents, random });
   const sidebar = createSidebar({ container: sidebarRegion, state, onZoom: cameraController.setZoom, onToggleTopDown: cameraController.toggleTopDown });
+  const feederAnimator = createFeederAnimator({ state });
 
   const update = (rawDelta) => {
     const delta = clampFrameDelta(rawDelta);
@@ -28,19 +48,31 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     agents.forEach((agent) => agent.update(delta));
     for (let index = agents.length - 1; index >= 0; index -= 1) if (agents[index].isDespawned()) agents.splice(index, 1);
     tokenSystem.update(delta);
+    ambientLife.update(delta);
+    feederAnimator.update(delta);
     placement.update();
     cameraController.update(delta);
     sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
   };
 
+  const toScreenPosition = (worldPosition) => {
+    const vector = worldPosition.clone().project(sceneApi.camera);
+    const rect = sceneApi.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (vector.x + 1) * rect.width / 2, y: rect.top + (1 - vector.y) * rect.height / 2 };
+  };
+
   const debug = {
     getSnapshot: () => ({ ...state.getState(), placements: [...state.getState().placements.keys()] }),
     getCameraPosition: () => sceneApi.camera.position.toArray(),
-    getTileScreenPosition: (tileKey) => {
-      const tile = yard.tiles.find((candidate) => candidate.key === tileKey);
-      const vector = tile.center.clone().project(sceneApi.camera);
-      const rect = sceneApi.renderer.domElement.getBoundingClientRect();
-      return { x: rect.left + (vector.x + 1) * rect.width / 2, y: rect.top + (1 - vector.y) * rect.height / 2 };
+    getTileScreenPosition: (tileKey) => toScreenPosition(yard.tiles.find((candidate) => candidate.key === tileKey).center),
+    getTokenScreenPositions: () => tokenSystem.getCollectablePositions().map(toScreenPosition),
+    // Steps the simulation forward without waiting on real frames. Headless browsers throttle
+    // requestAnimationFrame to roughly 1fps, which makes the minutes-long spawn and Acorn-tick loop
+    // untestable in real time. Uses the same clamped step as the render loop so behaviour matches.
+    advance: (seconds) => {
+      for (let remaining = seconds; remaining > 0; remaining -= WORLD.maxFrameDeltaSeconds) {
+        update(Math.min(WORLD.maxFrameDeltaSeconds, remaining));
+      }
     },
   };
 
@@ -52,7 +84,7 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     debug,
     destroy() {
       sidebar.destroy(); placement.destroy(); tokenSystem.destroy(); spawnDirector.destroy();
-      cameraController.destroy(); sceneApi.destroy();
+      cameraController.destroy(); floatingText.destroy(); sceneApi.destroy();
     },
   };
 }
