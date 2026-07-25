@@ -36,13 +36,14 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     agents,
     state,
     onCollect: (worldPosition, value) => floatingText.spawn(worldPosition, `+${value}`),
+    wasDragged: cameraController.wasDragged,
   });
   const placement = createGridPlacement({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, tiles: yard.tiles, state, cameraController, wasPointerConsumed: tokenSystem.wasPointerConsumed });
   const spawnDirector = createSpawnDirector({ scene: sceneApi.scene, state, agents, random });
   const sidebar = createSidebar({ container: sidebarRegion, state, onZoom: cameraController.setZoom, onToggleTopDown: cameraController.toggleTopDown });
   const feederAnimator = createFeederAnimator({ state });
 
-  const update = (rawDelta) => {
+  const update = (rawDelta, { render = true } = {}) => {
     const delta = clampFrameDelta(rawDelta);
     spawnDirector.update(delta);
     agents.forEach((agent) => agent.update(delta));
@@ -52,7 +53,7 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     feederAnimator.update(delta);
     placement.update();
     cameraController.update(delta);
-    sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
+    if (render) sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
   };
 
   const toScreenPosition = (worldPosition) => {
@@ -69,10 +70,16 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     // Steps the simulation forward without waiting on real frames. Headless browsers throttle
     // requestAnimationFrame to roughly 1fps, which makes the minutes-long spawn and Acorn-tick loop
     // untestable in real time. Uses the same clamped step as the render loop so behaviour matches.
+    //
+    // The intermediate steps are not drawn. Under a software rasteriser a render costs far more than
+    // the simulation step it follows, which made stepping tens of seconds take minutes; nobody sees
+    // the skipped frames anyway. A single render at the end leaves the canvas — and the camera
+    // matrices the screen-position helpers project through — current.
     advance: (seconds) => {
       for (let remaining = seconds; remaining > 0; remaining -= WORLD.maxFrameDeltaSeconds) {
-        update(Math.min(WORLD.maxFrameDeltaSeconds, remaining));
+        update(Math.min(WORLD.maxFrameDeltaSeconds, remaining), { render: false });
       }
+      sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
     },
   };
 

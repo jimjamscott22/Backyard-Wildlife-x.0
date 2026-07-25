@@ -82,6 +82,9 @@ export function createCameraController({ camera, domElement }) {
       wasDrag = false;
       return value;
     },
+    // Non-consuming read for listeners that run before the placement handler. They must not clear
+    // the flag, or the placement handler behind them would treat the same drag as a fresh click.
+    wasDragged: () => wasDrag,
     destroy() {
       domElement.removeEventListener('pointerdown', onPointerDown);
       domElement.removeEventListener('pointermove', onPointerMove);

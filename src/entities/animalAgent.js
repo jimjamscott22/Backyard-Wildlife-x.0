@@ -6,6 +6,11 @@ import { animateParts } from './animalAnimation.js';
 const APPROACH_DISTANCE = 0.15;
 const BIRD_FLIGHT_HEIGHT = 3;
 const BIRD_DESCENT_DISTANCE = 1.2;
+// Radians per second. Fast enough that an animal is pointing the right way within a few frames of
+// setting off, slow enough that the turn reads as a turn rather than a snap.
+const TURN_RATE = 8;
+// Below this the heading is numerically meaningless, so the model keeps whatever facing it had.
+const MIN_HEADING_DISTANCE = 1e-4;
 
 export const sampleFeedDuration = (random, hasBirdbath) => {
   const sampled = TIMING.feedMinSeconds + random() * (TIMING.feedMaxSeconds - TIMING.feedMinSeconds);
@@ -20,6 +25,21 @@ export function nearestExitPoint(position) {
     new THREE.Vector3(position.x, 0, -WORLD.fenceBoundary - 0.35),
   ];
   return choices.sort((a, b) => a.distanceToSquared(position) - b.distanceToSquared(position))[0];
+}
+
+// Every animal model is built facing +z, so the yaw that points it at a target is atan2(dx, dz).
+export const headingToward = (from, target) => Math.atan2(target.x - from.x, target.z - from.z);
+
+// Signed shortest way round from one angle to another, so a turn across the +/-PI seam takes the
+// short way instead of unwinding the long way.
+export const shortestAngleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+function turnToward(model, target, delta) {
+  const distance = Math.hypot(target.x - model.position.x, target.z - model.position.z);
+  if (distance < MIN_HEADING_DISTANCE) return;
+  const remaining = shortestAngleDelta(model.rotation.y, headingToward(model.position, target));
+  const maxStep = TURN_RATE * delta;
+  model.rotation.y += Math.abs(remaining) <= maxStep ? remaining : Math.sign(remaining) * maxStep;
 }
 
 function moveToward(model, target, distanceStep) {
@@ -45,9 +65,13 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
   let elapsed = 0;
   let chipmunkCycle = 0;
   let exitTarget = null;
+  let takeoffPoint = null;
   let despawned = false;
 
   const feederPosition = feederPlacement.object3d.position;
+  // Spawned at the yard edge already pointing inward, so the first frame of the walk does not begin
+  // with the animal facing away from the feeder it is heading for.
+  model.rotation.y = headingToward(model.position, feederPosition);
 
   function chipmunkMoveStep(delta) {
     const cycleLength = TIMING.chipmunkDartSeconds + TIMING.chipmunkPauseSeconds;
@@ -77,7 +101,10 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
       } else if (phase === 'feed') {
         model.position.y = Math.sin(elapsed * 3) * 0.04;
       } else if (phase === 'leave') {
-        model.position.y = BIRD_FLIGHT_HEIGHT;
+        // Climb out over the same distance the descent used, rather than snapping from the feeder
+        // straight to cruising height on the first frame of the departure.
+        const travelled = Math.hypot(model.position.x - takeoffPoint.x, model.position.z - takeoffPoint.z);
+        model.position.y = THREE.MathUtils.lerp(0, BIRD_FLIGHT_HEIGHT, Math.min(travelled / BIRD_DESCENT_DISTANCE, 1));
       }
       return;
     }
@@ -105,6 +132,7 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
     }
 
     if (state === 'APPROACH') {
+      turnToward(model, feederPosition, delta);
       moveToward(model, feederPosition, movementStep(delta));
       applyGroundedVisual(delta, 'approach');
       const dx = feederPosition.x - model.position.x;
@@ -122,6 +150,7 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
       applyGroundedVisual(delta, 'feed');
       if (feedRemaining <= 0) {
         exitTarget = nearestExitPoint(model.position);
+        takeoffPoint = model.position.clone();
         state = 'LEAVE';
         elapsed = 0;
       }
@@ -129,6 +158,7 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
     }
 
     if (state === 'LEAVE') {
+      turnToward(model, exitTarget, delta);
       moveToward(model, exitTarget, movementStep(delta));
       applyGroundedVisual(delta, 'leave');
       if (Math.max(Math.abs(model.position.x), Math.abs(model.position.z)) > WORLD.fenceBoundary) {

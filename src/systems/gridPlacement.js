@@ -10,6 +10,9 @@ export function getPlacementValidity({ tileKey, selectedItemId, balance, placeme
   return 'valid';
 }
 
+// Pointer events default `button` to 0 (primary). A right- or middle-click must never spend Acorns.
+const isPrimaryButton = (event) => (event.button ?? 0) === 0;
+
 function pointerToNdc(event, domElement) {
   const rect = domElement.getBoundingClientRect();
   return {
@@ -79,7 +82,15 @@ export function createGridPlacement({ scene, camera, domElement, tiles, state, c
     refreshPreview();
   }
 
+  function onPointerLeave() {
+    // Without this the preview stays frozen on the last hovered tile once the pointer moves off the
+    // canvas — onto the sidebar, say — and reads as a live hover the player no longer controls.
+    lastPointer = null;
+    preview.visible = false;
+  }
+
   function onPointerUp(event) {
+    if (!isPrimaryButton(event)) return;
     if (wasPointerConsumed(event)) return;
     if (cameraController.consumeWasDrag()) return;
 
@@ -112,6 +123,7 @@ export function createGridPlacement({ scene, camera, domElement, tiles, state, c
   }
 
   domElement.addEventListener('pointermove', onPointerMove);
+  domElement.addEventListener('pointerleave', onPointerLeave);
   domElement.addEventListener('pointerup', onPointerUp);
   window.addEventListener('keydown', onKeyDown);
   const unsubscribe = state.subscribe(refreshPreview);
@@ -123,6 +135,7 @@ export function createGridPlacement({ scene, camera, domElement, tiles, state, c
     },
     destroy() {
       domElement.removeEventListener('pointermove', onPointerMove);
+      domElement.removeEventListener('pointerleave', onPointerLeave);
       domElement.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       unsubscribe();

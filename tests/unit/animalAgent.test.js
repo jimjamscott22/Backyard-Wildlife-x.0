@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createAnimalAgent, nearestExitPoint, sampleFeedDuration } from '../../src/entities/animalAgent.js';
+import { createAnimalAgent, headingToward, nearestExitPoint, sampleFeedDuration, shortestAngleDelta } from '../../src/entities/animalAgent.js';
 
 describe('animal agent', () => {
   it('samples inclusive feed range and applies Birdbath once', () => {
@@ -44,6 +44,62 @@ describe('animal agent', () => {
     }
     // The squirrel's approach hop lifts it well above the ground line (amplitude ~0.18).
     expect(maxHeight).toBeGreaterThan(0.05);
+  });
+
+  it('yaws toward a target, taking the short way round the seam', () => {
+    const origin = new THREE.Vector3(0, 0, 0);
+    // Models are built facing +z, so a target straight ahead needs no yaw and one to +x needs +PI/2.
+    expect(headingToward(origin, new THREE.Vector3(0, 0, 1))).toBeCloseTo(0, 6);
+    expect(headingToward(origin, new THREE.Vector3(1, 0, 0))).toBeCloseTo(Math.PI / 2, 6);
+    expect(shortestAngleDelta(3.0, -3.0)).toBeCloseTo(2 * Math.PI - 6, 6);
+  });
+
+  it('faces the feeder it walks toward instead of sliding sideways', () => {
+    const agent = createAnimalAgent({
+      id: 'squirrel-2', speciesId: 'squirrel', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(3, 0, 0), random: () => 0, hasBirdbath: () => false,
+    });
+    // Approaching from +x means walking in -x, so the model must be yawed to -PI/2.
+    expect(agent.model.rotation.y).toBeCloseTo(-Math.PI / 2, 6);
+
+    agent.update(0.01);
+    agent.update(0.05);
+    expect(agent.model.rotation.y).toBeCloseTo(-Math.PI / 2, 6);
+  });
+
+  it('turns the animal around to face its exit when it leaves', () => {
+    const agent = createAnimalAgent({
+      id: 'squirrel-3', speciesId: 'squirrel', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(0, 0, 3), random: () => 0, hasBirdbath: () => false,
+    });
+    agent.update(0.01);
+    for (let i = 0; i < 200 && agent.state !== 'FEED'; i += 1) agent.update(0.05);
+    agent.update(8.01);
+    expect(agent.state).toBe('LEAVE');
+
+    const exit = nearestExitPoint(agent.model.position);
+    for (let i = 0; i < 20; i += 1) agent.update(0.05);
+    const expected = headingToward(agent.model.position, exit);
+    expect(Math.abs(shortestAngleDelta(agent.model.rotation.y, expected))).toBeLessThan(0.05);
+  });
+
+  it('climbs the bird out gradually rather than snapping to flight height', () => {
+    const agent = createAnimalAgent({
+      id: 'bird-2', speciesId: 'bird', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(0, 0, 0.05), random: () => 0, hasBirdbath: () => false,
+    });
+    agent.update(0.01);
+    agent.update(0.05);
+    agent.update(8.01);
+    expect(agent.state).toBe('LEAVE');
+
+    // One short step off the feeder is a fraction of the 1.2-unit climb, not the full 3 units.
+    agent.update(0.02);
+    expect(agent.model.position.y).toBeGreaterThan(0);
+    expect(agent.model.position.y).toBeLessThan(1);
+
+    for (let i = 0; i < 40; i += 1) agent.update(0.05);
+    expect(agent.model.position.y).toBeCloseTo(3, 5);
   });
 
   it('pauses the chipmunk between darts', () => {
