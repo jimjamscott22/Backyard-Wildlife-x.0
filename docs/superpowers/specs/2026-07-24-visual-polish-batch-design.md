@@ -53,10 +53,11 @@ Each token carries a soft halo: a slightly larger sphere using an additively ble
 material whose opacity oscillates. The oscillation is driven by the token's existing `ageMs`, reusing
 the same clock that already drives the vertical bob — no new timer.
 
-The halo material must be **per-token, not shared**, because its opacity animates. `createMaterial`
-already supports this via its `shared: false` option; the halo is the first real consumer of that
-path. Each halo material is disposed when its token leaves the scene, so long sessions do not leak
-materials.
+The halo material must be **per-token, not shared**, because its opacity animates. It is built
+directly as an unlit `MeshBasicMaterial` with additive blending rather than going through
+`createMaterial`: the shared-material cache has no blending option, and an unlit glow holds up at
+every light angle where a Lambert one would go dark on the shadowed side. Each halo material is
+disposed when its token leaves the scene, so long sessions do not leak materials.
 
 ### 4.3 Collect pop
 
