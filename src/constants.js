@@ -9,7 +9,10 @@ export const PALETTE = Object.freeze({
   // and stays in key with the warm palette instead of walling the frame with saturated green.
   outerGround: 0xa3bd6b, treeTrunk: 0x8a6236, treeCanopy: 0x5f8f43,
   treeCanopyAlt: 0x6fa04d, tuft: 0x7cae4f, tuftAlt: 0x93c268,
-  glow: 0xffdca8,
+  // Near-white so butterflies read as cabbage whites rather than being mistaken for the gold and
+  // rust falling leaves they share the air with.
+  glow: 0xffdca8, butterflyWing: 0xfff3e2, butterflyBody: 0x5a4632,
+  leafGold: 0xd9a04a, leafRust: 0xb9663a, leafGreen: 0x8fae4f,
 });
 
 export const WORLD = Object.freeze({

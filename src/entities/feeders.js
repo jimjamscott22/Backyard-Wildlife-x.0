@@ -56,11 +56,43 @@ function createPeanutPlatform() {
   return group;
 }
 
+const WATER_REST_Y = 0.78;
+const RIPPLE_COUNT = 2;
+
 function createBirdbath() {
   const group = new THREE.Group();
   group.add(mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.7, 8), BASIN_STONE, new THREE.Vector3(0, 0.35, 0)));
   group.add(mesh(new THREE.CylinderGeometry(0.42, 0.4, 0.14, 10), BASIN_STONE, new THREE.Vector3(0, 0.72, 0)));
-  group.add(mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 10), PALETTE.bird, new THREE.Vector3(0, 0.78, 0)));
+
+  // The water surface and ripples animate their own opacity, so they cannot use the shared material
+  // cache — any other mesh asking for the same colour would inherit whatever they last set.
+  const waterMaterial = createMaterial(PALETTE.bird, { transparent: true, opacity: 0.85, shared: false });
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 10), waterMaterial);
+  water.position.set(0, WATER_REST_Y, 0);
+  group.add(water);
+
+  const ripples = Array.from({ length: RIPPLE_COUNT }, (_, index) => {
+    const material = createMaterial(PALETTE.hover, { transparent: true, opacity: 0.4, shared: false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 12), material);
+    // Laid flat so it reads as a ring spreading across the surface.
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, WATER_REST_Y + 0.03, 0);
+    group.add(ring);
+    // Staggered so the two rings never expand in unison.
+    return { ring, material, offset: index / RIPPLE_COUNT };
+  });
+
+  group.userData.animate = (elapsed) => {
+    water.position.y = WATER_REST_Y + Math.sin(elapsed * 1.6) * 0.012;
+    waterMaterial.opacity = 0.8 + Math.sin(elapsed * 1.6) * 0.08;
+    for (const { ring, material, offset } of ripples) {
+      const progress = (elapsed * 0.45 + offset) % 1;
+      const scale = 0.4 + progress * 2.6;
+      ring.scale.set(scale, scale, 1);
+      material.opacity = 0.45 * (1 - progress);
+    }
+  };
+
   return group;
 }
 

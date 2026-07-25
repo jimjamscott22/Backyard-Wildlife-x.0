@@ -2,6 +2,8 @@ import { WORLD } from '../constants.js';
 import { createScene } from '../scene/createScene.js';
 import { createYard } from '../scene/createYard.js';
 import { createSurroundings } from '../scene/createSurroundings.js';
+import { createAmbientLife } from '../scene/createAmbientLife.js';
+import { createFeederAnimator } from '../systems/feederAnimator.js';
 import { createCameraController } from '../scene/cameraController.js';
 import { createGameState } from '../systems/gameState.js';
 import { createGridPlacement } from '../systems/gridPlacement.js';
@@ -17,6 +19,8 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
   const yard = createYard();
   sceneApi.scene.add(yard.group);
   sceneApi.scene.add(createSurroundings().group);
+  const ambientLife = createAmbientLife();
+  sceneApi.scene.add(ambientLife.group);
   const state = createGameState();
   const agents = [];
   const cameraController = createCameraController({ camera: sceneApi.camera, domElement: sceneApi.renderer.domElement });
@@ -36,6 +40,7 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
   const placement = createGridPlacement({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, tiles: yard.tiles, state, cameraController, wasPointerConsumed: tokenSystem.wasPointerConsumed });
   const spawnDirector = createSpawnDirector({ scene: sceneApi.scene, state, agents, random });
   const sidebar = createSidebar({ container: sidebarRegion, state, onZoom: cameraController.setZoom, onToggleTopDown: cameraController.toggleTopDown });
+  const feederAnimator = createFeederAnimator({ state });
 
   const update = (rawDelta) => {
     const delta = clampFrameDelta(rawDelta);
@@ -43,6 +48,8 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     agents.forEach((agent) => agent.update(delta));
     for (let index = agents.length - 1; index >= 0; index -= 1) if (agents[index].isDespawned()) agents.splice(index, 1);
     tokenSystem.update(delta);
+    ambientLife.update(delta);
+    feederAnimator.update(delta);
     placement.update();
     cameraController.update(delta);
     sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);

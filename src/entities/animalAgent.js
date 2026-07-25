@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SPECIES, TIMING, WORLD } from '../constants.js';
 import { createAnimalModel } from './animals.js';
+import { animateParts } from './animalAnimation.js';
 
 const APPROACH_DISTANCE = 0.15;
 const BIRD_FLIGHT_HEIGHT = 3;
@@ -61,6 +62,10 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
 
   function applyGroundedVisual(delta, phase) {
     elapsed += delta;
+    // Limbs are animated here for every species; the branches below only set body height, and they
+    // return early per species.
+    animateParts(model, { speciesId, phase, elapsed });
+
     if (speciesId === 'bird') {
       if (phase === 'approach') {
         const dx = feederPosition.x - model.position.x;
