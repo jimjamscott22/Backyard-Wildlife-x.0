@@ -8,6 +8,7 @@ import { createGridPlacement } from '../systems/gridPlacement.js';
 import { createSpawnDirector } from '../systems/spawnDirector.js';
 import { createTokenSystem } from '../systems/tokenSystem.js';
 import { createSidebar } from '../ui/createSidebar.js';
+import { createFloatingTextLayer } from '../ui/floatingText.js';
 
 export const clampFrameDelta = (seconds) => Math.min(Math.max(seconds, 0), WORLD.maxFrameDeltaSeconds);
 
@@ -19,7 +20,19 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
   const state = createGameState();
   const agents = [];
   const cameraController = createCameraController({ camera: sceneApi.camera, domElement: sceneApi.renderer.domElement });
-  const tokenSystem = createTokenSystem({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, agents, state });
+  const floatingText = createFloatingTextLayer({
+    container: canvasRegion,
+    camera: sceneApi.camera,
+    domElement: sceneApi.renderer.domElement,
+  });
+  const tokenSystem = createTokenSystem({
+    scene: sceneApi.scene,
+    camera: sceneApi.camera,
+    domElement: sceneApi.renderer.domElement,
+    agents,
+    state,
+    onCollect: (worldPosition, value) => floatingText.spawn(worldPosition, `+${value}`),
+  });
   const placement = createGridPlacement({ scene: sceneApi.scene, camera: sceneApi.camera, domElement: sceneApi.renderer.domElement, tiles: yard.tiles, state, cameraController, wasPointerConsumed: tokenSystem.wasPointerConsumed });
   const spawnDirector = createSpawnDirector({ scene: sceneApi.scene, state, agents, random });
   const sidebar = createSidebar({ container: sidebarRegion, state, onZoom: cameraController.setZoom, onToggleTopDown: cameraController.toggleTopDown });
@@ -54,7 +67,7 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     debug,
     destroy() {
       sidebar.destroy(); placement.destroy(); tokenSystem.destroy(); spawnDirector.destroy();
-      cameraController.destroy(); sceneApi.destroy();
+      cameraController.destroy(); floatingText.destroy(); sceneApi.destroy();
     },
   };
 }

@@ -90,6 +90,12 @@ describe('sidebar DOM wiring', () => {
     expect(button.textContent).toBe('Top-down view');
   });
 
+  it('explains how acorns are earned', () => {
+    const { container } = mount();
+    const hint = container.querySelector('[data-testid="collection-hint"]');
+    expect(hint.textContent).toContain('Click the acorns');
+  });
+
   it('forwards the zoom slider value as a number', () => {
     const { container, calls } = mount();
     const slider = container.querySelector('.zoom-slider');

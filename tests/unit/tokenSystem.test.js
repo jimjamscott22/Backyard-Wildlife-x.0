@@ -32,39 +32,70 @@ function createStubDomElement() {
   return element;
 }
 
-function setup() {
+function setup({ onCollect = () => {} } = {}) {
   const scene = new THREE.Scene();
   const camera = createTopDownCamera();
   const domElement = createStubDomElement();
   const state = createGameState();
   const agents = [{ speciesId: 'bird', isDespawned: () => false, getHeadWorldPosition: () => new THREE.Vector3(0, 0, 0) }];
-  const tokenSystem = createTokenSystem({ scene, camera, domElement, agents, state });
+  const tokenSystem = createTokenSystem({ scene, camera, domElement, agents, state, onCollect });
   // One Acorn-tick worth of time spawns a token at the agent's head.
   tokenSystem.update(TIMING.acornTickMs / 1000);
   scene.updateMatrixWorld(true);
   return { scene, domElement, state, tokenSystem };
 }
 
+const clickCentre = (domElement) => {
+  const event = new window.MouseEvent('pointerup', { clientX: 400, clientY: 300, bubbles: true });
+  domElement.dispatchEvent(event);
+  return event;
+};
+
+const tokenGroups = (scene) => scene.children.filter((child) => child.userData.tokenId);
+
 describe('Acorn token collection', () => {
   it('credits the token value and consumes the pointer event on a hit', () => {
     const { state, domElement, tokenSystem } = setup();
     const balanceBefore = state.getState().balance;
 
-    const event = new window.MouseEvent('pointerup', { clientX: 400, clientY: 300, bubbles: true });
-    domElement.dispatchEvent(event);
+    const event = clickCentre(domElement);
 
     expect(state.getState().balance).toBe(balanceBefore + SPECIES.bird.tokenValue);
     expect(tokenSystem.wasPointerConsumed(event)).toBe(true);
   });
 
-  it('removes the collected token from the scene', () => {
-    const { scene, domElement } = setup();
-    const tokenGroups = scene.children.filter((child) => child.userData.tokenId);
-    expect(tokenGroups).toHaveLength(1);
+  it('reports the collected value and world position to onCollect', () => {
+    const collected = [];
+    const { domElement } = setup({ onCollect: (position, value) => collected.push({ position, value }) });
 
-    domElement.dispatchEvent(new window.MouseEvent('pointerup', { clientX: 400, clientY: 300, bubbles: true }));
+    clickCentre(domElement);
 
-    expect(scene.children.filter((child) => child.userData.tokenId)).toHaveLength(0);
+    expect(collected).toHaveLength(1);
+    expect(collected[0].value).toBe(SPECIES.bird.tokenValue);
+    expect(collected[0].position.toArray()).toHaveLength(3);
+  });
+
+  it('plays the collect animation before removing the token', () => {
+    const { scene, domElement, tokenSystem } = setup();
+    clickCentre(domElement);
+
+    // Still present mid-animation, and visibly growing.
+    tokenSystem.update(0.1);
+    expect(tokenGroups(scene)).toHaveLength(1);
+    expect(tokenGroups(scene)[0].scale.x).toBeGreaterThan(1);
+
+    tokenSystem.update(0.3);
+    expect(tokenGroups(scene)).toHaveLength(0);
+  });
+
+  it('credits only once even if the same token is clicked twice', () => {
+    const { state, domElement } = setup();
+    const balanceBefore = state.getState().balance;
+
+    clickCentre(domElement);
+    clickCentre(domElement);
+
+    expect(state.getState().balance).toBe(balanceBefore + SPECIES.bird.tokenValue);
   });
 
   it('leaves the balance untouched and the event unconsumed on a miss', () => {
@@ -77,5 +108,11 @@ describe('Acorn token collection', () => {
 
     expect(state.getState().balance).toBe(balanceBefore);
     expect(tokenSystem.wasPointerConsumed(event)).toBe(false);
+  });
+
+  it('expires an uncollected token', () => {
+    const { scene, tokenSystem } = setup();
+    tokenSystem.update(TIMING.tokenLifetimeMs / 1000);
+    expect(tokenGroups(scene)).toHaveLength(0);
   });
 });
