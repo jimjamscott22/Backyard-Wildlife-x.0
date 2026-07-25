@@ -1,17 +1,32 @@
 import * as THREE from 'three';
 import { PALETTE, WORLD } from '../constants.js';
 import { createMaterial } from './materials.js';
+import { createSeededRandom } from '../seededRandom.js';
 
-export function createTileDescriptors() {
+const TUFT_COUNT = 12;
+const TUFTS_PER_CLUSTER = 3;
+// Tile tops sit at y = 0.02 (centre -0.04 plus half-height 0.06).
+const TILE_SURFACE_Y = 0.02;
+
+function jitterColor(baseColor, random) {
+  const color = new THREE.Color(baseColor);
+  color.offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.05);
+  return color.getHex();
+}
+
+export function createTileDescriptors(random = createSeededRandom()) {
   return Array.from({ length: WORLD.gridSize ** 2 }, (_, index) => {
     const row = Math.floor(index / WORLD.gridSize);
     const column = index % WORLD.gridSize;
+    const base = (row + column) % 2 === 0 ? PALETTE.grass : PALETTE.grassAlt;
     return {
       key: `${column}:${row}`,
       row, column,
       x: column - (WORLD.gridSize - 1) / 2,
       z: row - (WORLD.gridSize - 1) / 2,
-      color: (row + column) % 2 === 0 ? PALETTE.grass : PALETTE.grassAlt,
+      // Jitter around the two base greens so the lawn reads as mown grass rather than a chess board,
+      // while the checker pattern still faintly marks the placement grid.
+      color: jitterColor(base, random),
     };
   });
 }
@@ -84,8 +99,29 @@ function buildFence() {
   return group;
 }
 
-export function createYard() {
-  const descriptors = createTileDescriptors();
+function buildTufts(random) {
+  const group = new THREE.Group();
+  const geometry = new THREE.ConeGeometry(0.045, 0.2, 4);
+  for (let index = 0; index < TUFT_COUNT; index += 1) {
+    const cluster = new THREE.Group();
+    const halfSpan = WORLD.halfExtent - 0.6;
+    cluster.position.set((random() - 0.5) * 2 * halfSpan, TILE_SURFACE_Y, (random() - 0.5) * 2 * halfSpan);
+    for (let blade = 0; blade < TUFTS_PER_CLUSTER; blade += 1) {
+      const mesh = new THREE.Mesh(geometry, createMaterial(blade % 2 === 0 ? PALETTE.tuft : PALETTE.tuftAlt));
+      mesh.position.set((random() - 0.5) * 0.18, 0.1, (random() - 0.5) * 0.18);
+      mesh.rotation.set((random() - 0.5) * 0.5, random() * Math.PI, (random() - 0.5) * 0.5);
+      mesh.castShadow = true;
+      // Purely decorative: never a raycast target, so it can never swallow a tile hover or click.
+      mesh.raycast = () => {};
+      cluster.add(mesh);
+    }
+    group.add(cluster);
+  }
+  return group;
+}
+
+export function createYard({ random = createSeededRandom() } = {}) {
+  const descriptors = createTileDescriptors(random);
   const group = new THREE.Group();
   const soil = buildSoil();
   const { group: tilesGroup, tileMeshes } = buildTiles(descriptors);
@@ -94,6 +130,7 @@ export function createYard() {
   group.add(soil);
   group.add(tilesGroup);
   group.add(fence);
+  group.add(buildTufts(random));
 
   return {
     group,

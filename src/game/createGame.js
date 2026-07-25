@@ -1,6 +1,7 @@
 import { WORLD } from '../constants.js';
 import { createScene } from '../scene/createScene.js';
 import { createYard } from '../scene/createYard.js';
+import { createSurroundings } from '../scene/createSurroundings.js';
 import { createCameraController } from '../scene/cameraController.js';
 import { createGameState } from '../systems/gameState.js';
 import { createGridPlacement } from '../systems/gridPlacement.js';
@@ -14,6 +15,7 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
   const sceneApi = createScene(canvasRegion);
   const yard = createYard();
   sceneApi.scene.add(yard.group);
+  sceneApi.scene.add(createSurroundings().group);
   const state = createGameState();
   const agents = [];
   const cameraController = createCameraController({ camera: sceneApi.camera, domElement: sceneApi.renderer.domElement });
