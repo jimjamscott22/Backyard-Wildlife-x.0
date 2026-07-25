@@ -21,7 +21,9 @@ export function createScene(canvasRegion) {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // PCFSoftShadowMap is deprecated in three 0.185 and silently falls back to this, so it is named
+  // directly to keep the console clean.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // Filmic tone mapping gives the flat Lambert palette a gentler highlight roll-off; without it the
   // lit faces of the low-poly geometry clip to near-white.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -32,8 +34,11 @@ export function createScene(canvasRegion) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALETTE.sky);
   // Near/far are required: THREE.Fog defaults to (1, 1000), which leaves the scene untouched at this
-  // scale. These distances let the outer ground plane dissolve into the sky colour at its edges.
-  scene.fog = new THREE.Fog(PALETTE.sky, 18, 45);
+  // scale. Under an orthographic camera the yard and the ground beyond the fence occupy the same
+  // 15-29 unit depth range, so fog cannot single out the distance: anything that hazes the
+  // surroundings hazes the lawn with it. Hence a gentle gradient that starts just past the near edge
+  // of the yard and only warms the far corners.
+  scene.fog = new THREE.Fog(PALETTE.sky, 20, 42);
 
   const hemisphereLight = new THREE.HemisphereLight(PALETTE.sky, PALETTE.hemisphereGround, 0.6);
   scene.add(hemisphereLight);

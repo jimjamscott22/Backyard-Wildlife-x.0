@@ -214,7 +214,31 @@ removal timing (`tests/unit/tokenSystem.test.js`) are updated to the new behavio
 Verification also includes `npm test`, `npm run build`, the Playwright e2e suite, and a manual
 screenshot check that placement still works and the console is clean.
 
-## 11. Acceptance criteria
+## 11. Findings from visual verification
+
+Screenshots of the running app changed four of the numbers above. Recorded here because each one
+came from seeing the result, not from reasoning about it:
+
+- **Fog cannot separate the yard from the surroundings.** Under an orthographic camera the lawn and
+  the ground beyond the fence occupy the same 15-29 unit depth range, so the §5 plan of hazing the
+  distance also bleached the yard. A 60×60 ground plane additionally fills the frame edge to edge, so
+  no sky is visible at any fog setting and there is no horizon to fade toward. Settled on a gentle
+  `Fog(sky, 20, 42)` for depth, and made the outer ground lighter and warmer
+  (`0xa3bd6b`) so it reads as sunlit distance and stays in key with the warm palette.
+- **Tokens sat on the animals' heads** and read as hats. They are now lifted 0.35 units above the
+  head position, and the halo was strengthened (radius 0.4, base opacity 0.45) because at 0.32 an
+  additive glow was invisible against the bright lawn.
+- **Tufts were too small to read** at default zoom: raised to 16 clusters of slightly larger cones.
+- **A tree on the +x/+z diagonal blocked the view.** That corner is the one the camera looks through,
+  so the tree there sat in the near field in front of the yard. Moved off the diagonal.
+- **`PCFSoftShadowMap` is deprecated** in three 0.185 and warned on every load while silently falling
+  back. Named `PCFShadowMap` directly.
+- **Headless browsers throttle `requestAnimationFrame` to ~1fps**, which makes the spawn and
+  Acorn-tick timers unreachable in real time and left the earn loop unverifiable end to end. Added a
+  dev-only `advance(seconds)` and `getTokenScreenPositions()` to the existing debug hook, which also
+  enabled a new e2e test covering place → visit → token → collect → credit.
+
+## 12. Acceptance criteria
 
 1. Clicking a token shows a rising `+N` popup, plays a scale-and-fade pop, and credits the balance
    once.

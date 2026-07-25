@@ -3,7 +3,7 @@ import { PALETTE, WORLD } from '../constants.js';
 import { createMaterial } from './materials.js';
 import { createSeededRandom } from '../seededRandom.js';
 
-const TUFT_COUNT = 12;
+const TUFT_COUNT = 16;
 const TUFTS_PER_CLUSTER = 3;
 // Tile tops sit at y = 0.02 (centre -0.04 plus half-height 0.06).
 const TILE_SURFACE_Y = 0.02;
@@ -101,14 +101,14 @@ function buildFence() {
 
 function buildTufts(random) {
   const group = new THREE.Group();
-  const geometry = new THREE.ConeGeometry(0.045, 0.2, 4);
+  const geometry = new THREE.ConeGeometry(0.06, 0.26, 4);
   for (let index = 0; index < TUFT_COUNT; index += 1) {
     const cluster = new THREE.Group();
     const halfSpan = WORLD.halfExtent - 0.6;
     cluster.position.set((random() - 0.5) * 2 * halfSpan, TILE_SURFACE_Y, (random() - 0.5) * 2 * halfSpan);
     for (let blade = 0; blade < TUFTS_PER_CLUSTER; blade += 1) {
       const mesh = new THREE.Mesh(geometry, createMaterial(blade % 2 === 0 ? PALETTE.tuft : PALETTE.tuftAlt));
-      mesh.position.set((random() - 0.5) * 0.18, 0.1, (random() - 0.5) * 0.18);
+      mesh.position.set((random() - 0.5) * 0.18, 0.13, (random() - 0.5) * 0.18);
       mesh.rotation.set((random() - 0.5) * 0.5, random() * Math.PI, (random() - 0.5) * 0.5);
       mesh.castShadow = true;
       // Purely decorative: never a raycast target, so it can never swallow a tile hover or click.

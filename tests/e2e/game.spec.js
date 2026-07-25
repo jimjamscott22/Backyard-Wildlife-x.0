@@ -35,6 +35,55 @@ test('places all three attractors for exactly 100 Acorns', async ({ page }) => {
   expect(snapshot.placements).toEqual(['1:1', '3:3', '5:5']);
 });
 
+test('earns Acorns by collecting a token from a visiting animal', async ({ page }) => {
+  await page.goto('/');
+
+  // Headless browsers throttle requestAnimationFrame to roughly 1fps, so the spawn and Acorn-tick
+  // timers are stepped through the debug hook rather than waited on in real time.
+  const spawned = await page.evaluate(() => {
+    const debug = window.__BACKYARD_DEBUG__;
+    const canvas = document.querySelector('canvas');
+    const place = (itemId, tileKey) => {
+      document.querySelector(`button[data-item-id="${itemId}"]`).click();
+      const point = debug.getTileScreenPosition(tileKey);
+      canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: point.x, clientY: point.y, bubbles: true }));
+    };
+    place('birdFeeder', '2:2');
+    place('berryBush', '5:2');
+    place('peanutPlatform', '3:5');
+
+    let tokens = [];
+    for (let elapsed = 0; tokens.length === 0 && elapsed < 300; elapsed += 2) {
+      debug.advance(2);
+      tokens = debug.getTokenScreenPositions();
+    }
+    return { tokenCount: tokens.length, balance: debug.getSnapshot().balance };
+  });
+
+  expect(spawned.tokenCount).toBeGreaterThan(0);
+  expect(spawned.balance).toBe(0);
+
+  // Click and inspect in one step: the popup removes itself after 800ms of real time.
+  const collected = await page.evaluate(() => {
+    const debug = window.__BACKYARD_DEBUG__;
+    const canvas = document.querySelector('canvas');
+    const [token] = debug.getTokenScreenPositions();
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: token.x, clientY: token.y, bubbles: true }));
+    const popup = document.querySelector('.floating-text');
+    return {
+      balance: debug.getSnapshot().balance,
+      popupText: popup?.textContent ?? null,
+      remaining: debug.getTokenScreenPositions().length,
+    };
+  });
+
+  expect(collected.balance).toBeGreaterThan(0);
+  expect(collected.popupText).toBe(`+${collected.balance}`);
+  // The collected token stops being collectable immediately, so it cannot be credited twice.
+  expect(collected.remaining).toBe(0);
+  await expect(page.getByTestId('acorn-balance')).toHaveText(String(collected.balance));
+});
+
 test('toggles top-down view and restores isometric position', async ({ page }) => {
   await page.goto('/');
   const initial = await page.evaluate(() => window.__BACKYARD_DEBUG__.getCameraPosition());

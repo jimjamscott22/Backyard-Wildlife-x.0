@@ -17,7 +17,9 @@ const TREES = [
   { x: 0.4, z: -7.4, height: 1.5, conifer: false },
   { x: -7.6, z: 0.8, height: 1.3, conifer: true },
   { x: 7.4, z: 1.4, height: 1.5, conifer: false },
-  { x: 1.8, z: 7.5, height: 1.4, conifer: true },
+  // Kept off the +x/+z diagonal: that corner is the one the isometric camera looks through, and a
+  // tree there sits in the near field and blocks the front of the yard.
+  { x: -4.2, z: 7.8, height: 1.4, conifer: true },
 ];
 
 const BUSHES = [

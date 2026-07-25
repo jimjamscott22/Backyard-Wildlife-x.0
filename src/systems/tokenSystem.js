@@ -4,13 +4,16 @@ import { createMaterial } from '../scene/materials.js';
 
 const TOKEN_CAP_COLOR = 0x8a4a1f;
 const COLLECT_DURATION_MS = 250;
-const HALO_BASE_OPACITY = 0.32;
+const HALO_BASE_OPACITY = 0.45;
+// Clearance above the animal's head. Without it the token sits on the head and reads as a hat rather
+// than as something floating and collectable.
+const TOKEN_LIFT = 0.35;
 
 // Geometry is identical for every token, so it is created once and shared. Materials are not: each
 // token fades and pulses independently, so it owns its instances and disposes them on removal.
 const BODY_GEOMETRY = new THREE.SphereGeometry(0.22, 8, 6);
 const CAP_GEOMETRY = new THREE.ConeGeometry(0.16, 0.14, 8);
-const HALO_GEOMETRY = new THREE.SphereGeometry(0.34, 8, 6);
+const HALO_GEOMETRY = new THREE.SphereGeometry(0.4, 8, 6);
 
 export function advanceTokenAges(tokens, deltaMs) {
   const active = [];
@@ -70,6 +73,7 @@ export function createTokenSystem({ scene, camera, domElement, agents, state, on
   function spawnTokensForAgents() {
     for (const agent of agents.filter((candidate) => !candidate.isDespawned())) {
       const headPosition = agent.getHeadWorldPosition();
+      headPosition.y += TOKEN_LIFT;
       nextId += 1;
       const id = `token-${nextId}`;
       const { group, materials } = createTokenMesh(id);
@@ -162,6 +166,11 @@ export function createTokenSystem({ scene, camera, domElement, agents, state, on
   return {
     update,
     wasPointerConsumed: (event) => consumedEvents.has(event),
+    // Read-only view of the collectable tokens, used by the dev debug hook to drive the earn loop
+    // from tests. Collecting tokens are omitted because they can no longer be clicked.
+    getCollectablePositions: () => tokens
+      .filter(({ collectingMs }) => collectingMs === null)
+      .map(({ group }) => group.position.clone()),
     destroy() {
       domElement.removeEventListener('pointerup', onPointerUp);
       for (const token of tokens) removeToken(token);

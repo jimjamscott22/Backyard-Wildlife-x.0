@@ -48,14 +48,24 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     sceneApi.renderer.render(sceneApi.scene, sceneApi.camera);
   };
 
+  const toScreenPosition = (worldPosition) => {
+    const vector = worldPosition.clone().project(sceneApi.camera);
+    const rect = sceneApi.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (vector.x + 1) * rect.width / 2, y: rect.top + (1 - vector.y) * rect.height / 2 };
+  };
+
   const debug = {
     getSnapshot: () => ({ ...state.getState(), placements: [...state.getState().placements.keys()] }),
     getCameraPosition: () => sceneApi.camera.position.toArray(),
-    getTileScreenPosition: (tileKey) => {
-      const tile = yard.tiles.find((candidate) => candidate.key === tileKey);
-      const vector = tile.center.clone().project(sceneApi.camera);
-      const rect = sceneApi.renderer.domElement.getBoundingClientRect();
-      return { x: rect.left + (vector.x + 1) * rect.width / 2, y: rect.top + (1 - vector.y) * rect.height / 2 };
+    getTileScreenPosition: (tileKey) => toScreenPosition(yard.tiles.find((candidate) => candidate.key === tileKey).center),
+    getTokenScreenPositions: () => tokenSystem.getCollectablePositions().map(toScreenPosition),
+    // Steps the simulation forward without waiting on real frames. Headless browsers throttle
+    // requestAnimationFrame to roughly 1fps, which makes the minutes-long spawn and Acorn-tick loop
+    // untestable in real time. Uses the same clamped step as the render loop so behaviour matches.
+    advance: (seconds) => {
+      for (let remaining = seconds; remaining > 0; remaining -= WORLD.maxFrameDeltaSeconds) {
+        update(Math.min(WORLD.maxFrameDeltaSeconds, remaining));
+      }
     },
   };
 
