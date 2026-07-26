@@ -1,10 +1,13 @@
 import './styles.css';
 import { createGame } from './game/createGame.js';
+import { createSeededRandom } from './seededRandom.js';
 
 const canvasRegion = document.getElementById('canvas-region');
 const sidebarRegion = document.getElementById('sidebar-region');
 
-const game = createGame({ canvasRegion, sidebarRegion });
+const debugSeed = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('seed') : null;
+const random = debugSeed === null ? Math.random : createSeededRandom(Number(debugSeed));
+const game = createGame({ canvasRegion, sidebarRegion, random });
 
 let previousTimestamp = null;
 let frameId = null;

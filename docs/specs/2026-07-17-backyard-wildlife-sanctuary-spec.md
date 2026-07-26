@@ -126,11 +126,15 @@ ENTER → APPROACH → FEED → LEAVE → DESPAWN
 
 | Species ID | Display name | Speed | Movement style | Token value |
 |---|---|---:|---|---:|
-| `bird` | Bird | 3.5 u/s | Fly at about `y = 3`, then descend during the final approach | 2 |
+| `bird` | Bluebird or cardinal | 3.5 u/s | Fly at about `y = 3`, then descend during the final approach | 2 or 5 |
 | `squirrel` | Squirrel | 2.5 u/s | Ground travel with a visible sinusoidal hop | 3 |
 | `chipmunk` | Chipmunk | 3.0 u/s | Ground darts for 0.45 s, then pauses for 0.18 s | 4 |
 
 All species also have a subtle idle bob while feeding. Frame delta is clamped to 50 ms before simulation updates so tab restoration does not teleport agents or skip timers.
+
+Bird Feeder visitors are selected from a 3:1 weighted mix of bluebirds and cardinals. Cardinals use
+the same bird lifecycle and count toward the Bird checklist, but render at 80% scale and produce
+5-Acorn tokens instead of the bluebird's 2-Acorn tokens.
 
 ### 7.4 Acorn tokens
 

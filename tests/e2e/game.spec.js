@@ -84,6 +84,28 @@ test('earns Acorns by collecting a token from a visiting animal', async ({ page 
   await expect(page.getByTestId('acorn-balance')).toHaveText(String(collected.balance));
 });
 
+test('spawns a smaller cardinal visitor whose Acorn pays out 5', async ({ page }) => {
+  await page.goto('/?seed=9');
+
+  const result = await page.evaluate(() => {
+    const debug = window.__BACKYARD_DEBUG__;
+    const canvas = document.querySelector('canvas');
+    document.querySelector('button[data-item-id="birdFeeder"]').click();
+    const point = debug.getTileScreenPosition('3:3');
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: point.x, clientY: point.y, bubbles: true }));
+
+    debug.advance(10);
+    const [animal] = debug.getAnimals();
+    const [token] = debug.getTokenScreenPositions();
+    canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: token.x, clientY: token.y, bubbles: true }));
+    return { animal, balance: debug.getSnapshot().balance };
+  });
+
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'cardinal', tokenValue: 5 });
+  expect(result.balance).toBe(80);
+  await expect(page.getByTestId('acorn-balance')).toHaveText('80');
+});
+
 test('toggles top-down view and restores isometric position', async ({ page }) => {
   await page.goto('/');
   const initial = await page.evaluate(() => window.__BACKYARD_DEBUG__.getCameraPosition());

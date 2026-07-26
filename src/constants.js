@@ -2,7 +2,8 @@ export const PALETTE = Object.freeze({
   grass: 0x8fbf5e, grassAlt: 0x85b455, soil: 0xc79a6b,
   fenceRail: 0xb5854f, fencePost: 0x96683a, sky: 0xffe3b3,
   hemisphereGround: 0x7a9a4b, sun: 0xffd9a0, bird: 0x6ba8d9,
-  birdBelly: 0xf2a65a, squirrel: 0xc2703e, chipmunk: 0xd9a05b,
+  birdBelly: 0xf2a65a, cardinal: 0xd83b32, cardinalDark: 0x9f2726,
+  cardinalBelly: 0xeb5545, squirrel: 0xc2703e, chipmunk: 0xd9a05b,
   chipmunkStripe: 0xfff0cf, panel: 0xfff6e5, text: 0x6b4e2e,
   acorn: 0xc9762f, black: 0x1f1912, hover: 0xffffff, invalid: 0xd9534f,
   // Lighter and warmer than the mown lawn so the ground beyond the fence reads as sunlit distance
@@ -37,6 +38,15 @@ export const SPECIES = Object.freeze({
   bird: Object.freeze({ id: 'bird', name: 'Bird', speed: 3.5, tokenValue: 2, itemId: 'birdFeeder' }),
   squirrel: Object.freeze({ id: 'squirrel', name: 'Squirrel', speed: 2.5, tokenValue: 3, itemId: 'peanutPlatform' }),
   chipmunk: Object.freeze({ id: 'chipmunk', name: 'Chipmunk', speed: 3, tokenValue: 4, itemId: 'berryBush' }),
+});
+
+export const BIRD_VARIANTS = Object.freeze({
+  bluebird: Object.freeze({
+    id: 'bluebird', name: 'Bluebird', speciesId: 'bird', weight: 3, tokenValue: 2, modelScale: 1,
+  }),
+  cardinal: Object.freeze({
+    id: 'cardinal', name: 'Cardinal', speciesId: 'bird', weight: 1, tokenValue: 5, modelScale: 0.8,
+  }),
 });
 
 export const INITIAL_STATE = Object.freeze({

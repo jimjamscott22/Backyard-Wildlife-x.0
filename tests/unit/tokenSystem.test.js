@@ -32,12 +32,15 @@ function createStubDomElement() {
   return element;
 }
 
-function setup({ onCollect = () => {}, wasDragged = () => false } = {}) {
+function setup({ onCollect = () => {}, wasDragged = () => false, tokenValue = SPECIES.bird.tokenValue } = {}) {
   const scene = new THREE.Scene();
   const camera = createTopDownCamera();
   const domElement = createStubDomElement();
   const state = createGameState();
-  const agents = [{ speciesId: 'bird', isDespawned: () => false, getHeadWorldPosition: () => new THREE.Vector3(0, 0, 0) }];
+  const agents = [{
+    speciesId: 'bird', tokenValue, isDespawned: () => false,
+    getHeadWorldPosition: () => new THREE.Vector3(0, 0, 0),
+  }];
   const tokenSystem = createTokenSystem({ scene, camera, domElement, agents, state, onCollect, wasDragged });
   // One Acorn-tick worth of time spawns a token at the agent's head.
   tokenSystem.update(TIMING.acornTickMs / 1000);
@@ -73,6 +76,15 @@ describe('Acorn token collection', () => {
     expect(collected).toHaveLength(1);
     expect(collected[0].value).toBe(SPECIES.bird.tokenValue);
     expect(collected[0].position.toArray()).toHaveLength(3);
+  });
+
+  it('credits the higher payout stored by a cardinal agent', () => {
+    const { state, domElement } = setup({ tokenValue: 5 });
+    const balanceBefore = state.getState().balance;
+
+    clickCentre(domElement);
+
+    expect(state.getState().balance).toBe(balanceBefore + 5);
   });
 
   it('plays the collect animation before removing the token', () => {

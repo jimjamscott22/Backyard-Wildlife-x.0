@@ -9,6 +9,18 @@ describe('animal agent', () => {
     expect(sampleFeedDuration(() => 0, true)).toBe(10);
   });
 
+  it('keeps cardinals in the bird lifecycle while assigning their premium payout', () => {
+    const feederPlacement = { tileKey: '4:4', itemId: 'birdFeeder', object3d: { position: new THREE.Vector3(0, 0, 0) } };
+    const agent = createAnimalAgent({
+      id: 'cardinal-1', speciesId: 'bird', variantId: 'cardinal', feederPlacement,
+      start: new THREE.Vector3(0, 0, 1), random: () => 0, hasBirdbath: () => false,
+    });
+    expect(agent.speciesId).toBe('bird');
+    expect(agent.variantId).toBe('cardinal');
+    expect(agent.tokenValue).toBe(5);
+    expect(agent.model.scale.x).toBe(0.8);
+  });
+
   it('chooses the geometrically nearest edge', () => {
     expect(nearestExitPoint(new THREE.Vector3(3.9, 0, 0)).x).toBeGreaterThan(4.4);
     expect(nearestExitPoint(new THREE.Vector3(0, 0, -3.9)).z).toBeLessThan(-4.4);

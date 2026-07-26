@@ -23,7 +23,7 @@ There is no fail state, timer pressure, or competitive objective.
 - Cozy 8×8 backyard diorama with a two-tone lawn and wooden fence
 - Orthographic isometric camera with horizontal orbit, zoom, and top-down views
 - Grid-based placement with valid and invalid tile previews
-- Birds, squirrels, and chipmunks with distinct movement styles
+- Bluebirds, cardinals, squirrels, and chipmunks with distinct silhouettes and movement styles
 - Capacity-aware wildlife spawning and a four-state animal lifecycle
 - Clickable Acorn tokens with species-specific values
 - Birdbath bonuses for spawn chance and feeding duration
@@ -46,7 +46,8 @@ Animals create collectible Acorn tokens every 10 seconds:
 
 | Species | Token value |
 |---|---:|
-| Bird | 2 Acorns |
+| Bluebird | 2 Acorns |
+| Cardinal | 5 Acorns |
 | Squirrel | 3 Acorns |
 | Chipmunk | 4 Acorns |
 

@@ -67,6 +67,12 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     getCameraPosition: () => sceneApi.camera.position.toArray(),
     getTileScreenPosition: (tileKey) => toScreenPosition(yard.tiles.find((candidate) => candidate.key === tileKey).center),
     getTokenScreenPositions: () => tokenSystem.getCollectablePositions().map(toScreenPosition),
+    getAnimals: () => agents.map((agent) => ({
+      speciesId: agent.speciesId,
+      variantId: agent.variantId,
+      tokenValue: agent.tokenValue,
+      position: agent.model.position.toArray(),
+    })),
     // Steps the simulation forward without waiting on real frames. Headless browsers throttle
     // requestAnimationFrame to roughly 1fps, which makes the minutes-long spawn and Acorn-tick loop
     // untestable in real time. Uses the same clamped step as the render loop so behaviour matches.

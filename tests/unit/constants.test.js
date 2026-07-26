@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ITEMS, PALETTE, SPECIES, TIMING, WORLD } from '../../src/constants.js';
+import { BIRD_VARIANTS, ITEMS, PALETTE, SPECIES, TIMING, WORLD } from '../../src/constants.js';
 
 describe('game constants', () => {
   it('preserves the intentional starting-attractor economy', () => {
@@ -18,6 +18,10 @@ describe('game constants', () => {
       bird: { speed: 3.5, tokenValue: 2, itemId: 'birdFeeder' },
       squirrel: { speed: 2.5, tokenValue: 3, itemId: 'peanutPlatform' },
       chipmunk: { speed: 3, tokenValue: 4, itemId: 'berryBush' },
+    });
+    expect(BIRD_VARIANTS).toMatchObject({
+      bluebird: { speciesId: 'bird', weight: 3, tokenValue: 2, modelScale: 1 },
+      cardinal: { speciesId: 'bird', weight: 1, tokenValue: 5, modelScale: 0.8 },
     });
   });
 });

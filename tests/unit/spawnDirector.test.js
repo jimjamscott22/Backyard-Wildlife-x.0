@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getEligibleSpecies, getSpawnChance, weightedChoice } from '../../src/systems/spawnDirector.js';
+import { chooseBirdVariant, getEligibleSpecies, getSpawnChance, weightedChoice } from '../../src/systems/spawnDirector.js';
 
 const placement = (tileKey, itemId) => [tileKey, { tileKey, itemId, object3d: { position: { x: 0, y: 0, z: 0 } } }];
 
@@ -28,5 +28,12 @@ describe('spawn director rules', () => {
     const options = [{ id: 'bird', weight: 1 }, { id: 'chipmunk', weight: 3 }];
     expect(weightedChoice(options, () => 0).id).toBe('bird');
     expect(weightedChoice(options, () => 0.99).id).toBe('chipmunk');
+  });
+
+  it('makes cardinals an occasional bird-feeder visitor', () => {
+    expect(chooseBirdVariant(() => 0).id).toBe('bluebird');
+    expect(chooseBirdVariant(() => 0.74).id).toBe('bluebird');
+    expect(chooseBirdVariant(() => 0.75).id).toBe('cardinal');
+    expect(chooseBirdVariant(() => 0.99).id).toBe('cardinal');
   });
 });

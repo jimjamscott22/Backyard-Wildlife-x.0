@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PALETTE, SPECIES, TIMING } from '../constants.js';
+import { PALETTE, TIMING } from '../constants.js';
 import { createMaterial } from '../scene/materials.js';
 
 const TOKEN_CAP_COLOR = 0x8a4a1f;
@@ -86,7 +86,7 @@ export function createTokenSystem({ scene, camera, domElement, agents, state, on
       tokens.push({
         id,
         speciesId: agent.speciesId,
-        value: SPECIES[agent.speciesId].tokenValue,
+        value: agent.tokenValue,
         ageMs: 0,
         baseY: headPosition.y,
         collectingMs: null,

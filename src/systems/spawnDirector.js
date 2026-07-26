@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ITEMS, SPECIES, TIMING, WORLD } from '../constants.js';
+import { BIRD_VARIANTS, ITEMS, SPECIES, TIMING, WORLD } from '../constants.js';
 import { createAnimalAgent } from '../entities/animalAgent.js';
 
 export function getSpawnChance(placements) {
@@ -27,6 +27,10 @@ export function weightedChoice(options, random) {
   if (total === 0) return null;
   let cursor = random() * total;
   return options.find((option) => (cursor -= option.weight) < 0) ?? options.at(-1);
+}
+
+export function chooseBirdVariant(random) {
+  return weightedChoice(Object.values(BIRD_VARIANTS), random);
 }
 
 function chooseEntryPoint(random) {
@@ -63,11 +67,13 @@ export function createSpawnDirector({ scene, state, agents, random }) {
     if (!chosen) return;
 
     const feederPlacement = chosen.availableFeeders[Math.floor(random() * chosen.availableFeeders.length)];
+    const variant = chosen.id === 'bird' ? chooseBirdVariant(random) : null;
 
     nextId += 1;
     const agent = createAnimalAgent({
-      id: `${chosen.id}-${nextId}`,
+      id: `${variant?.id ?? chosen.id}-${nextId}`,
       speciesId: chosen.id,
+      variantId: variant?.id,
       feederPlacement,
       start: chooseEntryPoint(random),
       random,

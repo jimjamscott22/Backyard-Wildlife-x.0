@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPECIES, TIMING, WORLD } from '../constants.js';
+import { BIRD_VARIANTS, SPECIES, TIMING, WORLD } from '../constants.js';
 import { createAnimalModel } from './animals.js';
 import { animateParts } from './animalAnimation.js';
 
@@ -55,9 +55,12 @@ function moveToward(model, target, distanceStep) {
   model.position.z += (dz / distance) * distanceStep;
 }
 
-export function createAnimalAgent({ id, speciesId, feederPlacement, start, random, hasBirdbath }) {
+export function createAnimalAgent({ id, speciesId, variantId, feederPlacement, start, random, hasBirdbath }) {
   const species = SPECIES[speciesId];
-  const model = createAnimalModel(speciesId);
+  const resolvedVariantId = speciesId === 'bird' ? (variantId ?? 'bluebird') : null;
+  const variant = resolvedVariantId ? BIRD_VARIANTS[resolvedVariantId] : null;
+  if (resolvedVariantId && !variant) throw new Error(`Unknown bird variant: ${resolvedVariantId}`);
+  const model = createAnimalModel(speciesId, resolvedVariantId);
   model.position.copy(start);
 
   let state = 'ENTER';
@@ -177,6 +180,8 @@ export function createAnimalAgent({ id, speciesId, feederPlacement, start, rando
   return {
     id,
     speciesId,
+    variantId: resolvedVariantId,
+    tokenValue: variant?.tokenValue ?? species.tokenValue,
     feederPlacement,
     model,
     get state() { return state; },
