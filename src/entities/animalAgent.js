@@ -1,11 +1,17 @@
 import * as THREE from 'three';
-import { BIRD_VARIANTS, SPECIES, TIMING, WORLD } from '../constants.js';
+import { BIRD_VARIANTS, FLIGHT, SPECIES, TIMING, WORLD } from '../constants.js';
 import { createAnimalModel } from './animals.js';
 import { animateParts } from './animalAnimation.js';
 
 const APPROACH_DISTANCE = 0.15;
 const BIRD_FLIGHT_HEIGHT = 3;
 const BIRD_DESCENT_DISTANCE = 1.2;
+// Where a hovering bird levels off: clear of the feeder's ports but low enough to read as working
+// at it rather than passing overhead.
+const HOVER_HEIGHT = 0.6;
+// A hovering bird works the feeder from outside it. Without this it closes to the same 0.15 as a
+// perching bird and ends up inside the reservoir mesh, invisible.
+const HOVER_STANDOFF = 0.7;
 // Radians per second. Fast enough that an animal is pointing the right way within a few frames of
 // setting off, slow enough that the turn reads as a turn rather than a snap.
 const TURN_RATE = 8;
@@ -62,6 +68,14 @@ export function createAnimalAgent({ id, speciesId, variantId, feederPlacement, s
   if (resolvedVariantId && !variant) throw new Error(`Unknown bird variant: ${resolvedVariantId}`);
   const model = createAnimalModel(speciesId, resolvedVariantId);
   model.position.copy(start);
+  const speed = species.speed * (variant?.speedMultiplier ?? 1);
+  const flightMode = speciesId === 'bird' ? (variant?.flight ?? FLIGHT.fly) : null;
+  // Walking variants skip the flight arc entirely and are moved like the mammals. Hovering ones fly
+  // the same arc but level off above the feeder instead of landing on it.
+  const airborne = flightMode === FLIGHT.fly || flightMode === FLIGHT.hover;
+  const hovers = flightMode === FLIGHT.hover;
+  const restHeight = hovers ? HOVER_HEIGHT : 0;
+  const approachDistance = hovers ? HOVER_STANDOFF : APPROACH_DISTANCE;
 
   let state = 'ENTER';
   let feedRemaining = 0;
@@ -79,35 +93,38 @@ export function createAnimalAgent({ id, speciesId, variantId, feederPlacement, s
   function chipmunkMoveStep(delta) {
     const cycleLength = TIMING.chipmunkDartSeconds + TIMING.chipmunkPauseSeconds;
     chipmunkCycle = (chipmunkCycle + delta) % cycleLength;
-    return chipmunkCycle < TIMING.chipmunkDartSeconds ? species.speed * delta : 0;
+    return chipmunkCycle < TIMING.chipmunkDartSeconds ? speed * delta : 0;
   }
 
   function movementStep(delta) {
     if (speciesId === 'chipmunk') return chipmunkMoveStep(delta);
-    return species.speed * delta;
+    return speed * delta;
   }
 
   function applyGroundedVisual(delta, phase) {
     elapsed += delta;
     // Limbs are animated here for every species; the branches below only set body height, and they
     // return early per species.
-    animateParts(model, { speciesId, phase, elapsed });
+    animateParts(model, { speciesId, variantId: resolvedVariantId, phase, elapsed });
 
-    if (speciesId === 'bird') {
+    if (airborne) {
       if (phase === 'approach') {
         const dx = feederPosition.x - model.position.x;
         const dz = feederPosition.z - model.position.z;
-        const distance = Math.hypot(dx, dz);
-        model.position.y = distance > BIRD_DESCENT_DISTANCE
+        // Measured from where the bird will actually stop, so the descent finishes exactly as it
+        // arrives instead of leaving a step to snap away on the first frame of feeding.
+        const remaining = Math.hypot(dx, dz) - approachDistance;
+        model.position.y = remaining > BIRD_DESCENT_DISTANCE
           ? BIRD_FLIGHT_HEIGHT
-          : THREE.MathUtils.lerp(0, BIRD_FLIGHT_HEIGHT, distance / BIRD_DESCENT_DISTANCE);
+          : THREE.MathUtils.lerp(restHeight, BIRD_FLIGHT_HEIGHT, Math.max(remaining, 0) / BIRD_DESCENT_DISTANCE);
       } else if (phase === 'feed') {
-        model.position.y = Math.sin(elapsed * 3) * 0.04;
+        // A hovering bird never settles, so it jitters faster and shallower than a perched one.
+        model.position.y = restHeight + (hovers ? Math.sin(elapsed * 9) * 0.03 : Math.sin(elapsed * 3) * 0.04);
       } else if (phase === 'leave') {
         // Climb out over the same distance the descent used, rather than snapping from the feeder
         // straight to cruising height on the first frame of the departure.
         const travelled = Math.hypot(model.position.x - takeoffPoint.x, model.position.z - takeoffPoint.z);
-        model.position.y = THREE.MathUtils.lerp(0, BIRD_FLIGHT_HEIGHT, Math.min(travelled / BIRD_DESCENT_DISTANCE, 1));
+        model.position.y = THREE.MathUtils.lerp(restHeight, BIRD_FLIGHT_HEIGHT, Math.min(travelled / BIRD_DESCENT_DISTANCE, 1));
       }
       return;
     }
@@ -140,7 +157,7 @@ export function createAnimalAgent({ id, speciesId, variantId, feederPlacement, s
       applyGroundedVisual(delta, 'approach');
       const dx = feederPosition.x - model.position.x;
       const dz = feederPosition.z - model.position.z;
-      if (Math.hypot(dx, dz) <= APPROACH_DISTANCE) {
+      if (Math.hypot(dx, dz) <= approachDistance) {
         state = 'FEED';
         elapsed = 0;
         feedRemaining = sampleFeedDuration(random, hasBirdbath());

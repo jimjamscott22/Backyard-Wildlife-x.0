@@ -96,11 +96,69 @@ function createBirdbath() {
   return group;
 }
 
+function createNyjerSock() {
+  const group = new THREE.Group();
+  // A shepherd's hook: upright post with a short arm, so the sock hangs clear of the pole rather
+  // than being skewered by it.
+  group.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 8), FEEDER_WOOD, new THREE.Vector3(-0.18, 0.5, 0)));
+  group.add(mesh(new THREE.BoxGeometry(0.36, 0.05, 0.05), FEEDER_WOOD, new THREE.Vector3(-0.02, 0.97, 0)));
+
+  // The sock: a soft mesh tube, wider at the bottom where the seed settles.
+  group.add(mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.48, 8), PALETTE.nyjerMesh, new THREE.Vector3(0.14, 0.69, 0)));
+  group.add(mesh(new THREE.SphereGeometry(0.14, 8, 6), PALETTE.nyjerMesh, new THREE.Vector3(0.14, 0.46, 0)));
+
+  for (const [x, y, z] of [[0.14, 0.5, 0.11], [0.08, 0.63, 0.09], [0.2, 0.58, 0.07]]) {
+    group.add(mesh(new THREE.SphereGeometry(0.032, 6, 6), PALETTE.nyjerSeed, new THREE.Vector3(x, y, z)));
+  }
+  return group;
+}
+
+function createSuetCage() {
+  const group = new THREE.Group();
+  group.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), FEEDER_WOOD, new THREE.Vector3(0, 0.42, 0)));
+  group.add(mesh(new THREE.BoxGeometry(0.38, 0.34, 0.26), PALETTE.suetBlock, new THREE.Vector3(0, 0.85, 0)));
+
+  // Three sparse bars per face rather than a dense grid. Any more and the cage reads as a solid dark
+  // lantern from this angle instead of a block of suet behind wire.
+  for (const x of [-0.16, 0, 0.16]) {
+    for (const z of [0.15, -0.15]) {
+      group.add(mesh(new THREE.BoxGeometry(0.022, 0.4, 0.022), PALETTE.suetCage, new THREE.Vector3(x, 0.85, z)));
+    }
+  }
+  group.add(mesh(new THREE.BoxGeometry(0.42, 0.03, 0.32), PALETTE.suetCage, new THREE.Vector3(0, 1.05, 0)));
+  group.add(mesh(new THREE.BoxGeometry(0.42, 0.03, 0.32), PALETTE.suetCage, new THREE.Vector3(0, 0.65, 0)));
+  return group;
+}
+
+function createNectarFeeder() {
+  const group = new THREE.Group();
+  group.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.8, 8), FEEDER_WOOD, new THREE.Vector3(0, 0.4, 0)));
+
+  // Reservoir under a red cap, the silhouette every nectar feeder shares.
+  group.add(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.34, 10), PALETTE.nectarGlass, new THREE.Vector3(0, 0.92, 0)));
+  group.add(mesh(new THREE.ConeGeometry(0.28, 0.16, 10), PALETTE.nectarCap, new THREE.Vector3(0, 1.16, 0)));
+  group.add(mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.08, 10), PALETTE.nectarCap, new THREE.Vector3(0, 0.72, 0)));
+
+  // Ports around the base. The hovering Hummingbird levels off at this height.
+  for (let index = 0; index < 3; index += 1) {
+    const angle = (index / 3) * Math.PI * 2;
+    group.add(mesh(
+      new THREE.SphereGeometry(0.055, 6, 6),
+      PALETTE.nectarPort,
+      new THREE.Vector3(Math.cos(angle) * 0.23, 0.69, Math.sin(angle) * 0.23),
+    ));
+  }
+  return group;
+}
+
 const FACTORIES = {
   birdFeeder: createBirdFeeder,
   berryBush: createBerryBush,
   peanutPlatform: createPeanutPlatform,
   birdbath: createBirdbath,
+  nyjerSock: createNyjerSock,
+  suetCage: createSuetCage,
+  nectarFeeder: createNectarFeeder,
 };
 
 export function createFeeder(itemId) {

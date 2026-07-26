@@ -68,6 +68,9 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
     getCameraPosition: () => sceneApi.camera.position.toArray(),
     getTileScreenPosition: (tileKey) => toScreenPosition(yard.tiles.find((candidate) => candidate.key === tileKey).center),
     getTokenScreenPositions: () => tokenSystem.getCollectablePositions().map(toScreenPosition),
+    // The specialist feeders cost more than the starting balance on purpose, so tests that need one
+    // placed have to be handed the Acorns rather than spending minutes collecting them.
+    creditAcorns: state.creditAcorns,
     getAnimals: () => agents.map((agent) => ({
       speciesId: agent.speciesId,
       variantId: agent.variantId,

@@ -114,6 +114,139 @@ describe('animal agent', () => {
     expect(agent.model.position.y).toBeCloseTo(3, 5);
   });
 
+  const walkInDove = () => createAnimalAgent({
+    id: 'dove-1', speciesId: 'bird', variantId: 'mourningDove', feederPlacement: distantFeeder(),
+    start: new THREE.Vector3(0, 0, 3.5), random: () => 0, hasBirdbath: () => false,
+  });
+
+  it('walks a flightless bird variant in along the ground instead of flying it in', () => {
+    const agent = walkInDove();
+    agent.update(0.01); // ENTER -> APPROACH
+
+    for (let i = 0; i < 20; i += 1) {
+      agent.update(0.05);
+      if (agent.state !== 'APPROACH') break;
+      // A flying variant would be cruising at 3 units up for most of this stretch.
+      expect(agent.model.position.y).toBe(0);
+    }
+  });
+
+  it('leaves a flightless bird variant on the ground on the way out too', () => {
+    const agent = walkInDove();
+    agent.update(0.01);
+    for (let i = 0; i < 400 && agent.state !== 'FEED'; i += 1) agent.update(0.05);
+    agent.update(8.01);
+    expect(agent.state).toBe('LEAVE');
+
+    for (let i = 0; i < 20; i += 1) agent.update(0.05);
+    expect(agent.state).toBe('LEAVE');
+    expect(agent.model.position.y).toBe(0);
+  });
+
+  it('moves a variant at its own speed and pays out its own token value', () => {
+    const travelled = (variantId) => {
+      const agent = createAnimalAgent({
+        id: `${variantId}-speed`, speciesId: 'bird', variantId, feederPlacement: distantFeeder(),
+        start: new THREE.Vector3(0, 0, 4), random: () => 0, hasBirdbath: () => false,
+      });
+      agent.update(0.01);
+      const startZ = agent.model.position.z;
+      agent.update(0.1);
+      return startZ - agent.model.position.z;
+    };
+
+    // 3.5 units/s scaled by the variant multiplier: 0.55 for the dove, 1.1 for the jay.
+    expect(travelled('mourningDove')).toBeCloseTo(3.5 * 0.55 * 0.1, 6);
+    expect(travelled('blueJay')).toBeCloseTo(3.5 * 1.1 * 0.1, 6);
+    expect(travelled('robin')).toBeCloseTo(3.5 * 0.1, 6);
+  });
+
+  it('holds a hovering variant in the air to feed instead of landing on the feeder', () => {
+    const agent = createAnimalAgent({
+      id: 'hummingbird-1', speciesId: 'bird', variantId: 'hummingbird', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(0, 0, 4), random: () => 0, hasBirdbath: () => false,
+    });
+    agent.update(0.01);
+    for (let i = 0; i < 200 && agent.state !== 'FEED'; i += 1) agent.update(0.05);
+    expect(agent.state).toBe('FEED');
+
+    // Where a perching variant sits at ground level, this one levels off well above it and stays
+    // there for the whole feed, bobbing only slightly.
+    const heights = [];
+    for (let i = 0; i < 20; i += 1) {
+      agent.update(0.05);
+      heights.push(agent.model.position.y);
+    }
+    expect(Math.min(...heights)).toBeGreaterThan(0.5);
+    expect(Math.max(...heights)).toBeLessThan(0.7);
+  });
+
+  it('stops a hovering variant short of the feeder while a perching one closes right up', () => {
+    const settleDistance = (variantId) => {
+      const agent = createAnimalAgent({
+        id: `${variantId}-standoff`, speciesId: 'bird', variantId, feederPlacement: distantFeeder(),
+        start: new THREE.Vector3(0, 0, 4), random: () => 0, hasBirdbath: () => false,
+      });
+      agent.update(0.01);
+      for (let i = 0; i < 200 && agent.state !== 'FEED'; i += 1) agent.update(0.05);
+      expect(agent.state, variantId).toBe('FEED');
+      return Math.hypot(agent.model.position.x, agent.model.position.z);
+    };
+
+    // Far enough out to stay clear of the Nectar Feeder's reservoir rather than hovering inside it.
+    const hovering = settleDistance('hummingbird');
+    expect(hovering).toBeGreaterThan(0.3);
+    expect(hovering).toBeLessThanOrEqual(0.7);
+    expect(settleDistance('robin')).toBeLessThanOrEqual(0.15);
+  });
+
+  it('finishes the descent exactly where the bird stops, so arriving does not drop it', () => {
+    const heightOnArrival = (variantId) => {
+      const agent = createAnimalAgent({
+        id: `${variantId}-descent`, speciesId: 'bird', variantId, feederPlacement: distantFeeder(),
+        start: new THREE.Vector3(0, 0, 4), random: () => 0, hasBirdbath: () => false,
+      });
+      agent.update(0.01);
+      for (let i = 0; i < 200; i += 1) {
+        const before = agent.state;
+        agent.update(0.05);
+        if (before === 'APPROACH' && agent.state === 'FEED') return agent.model.position.y;
+      }
+      throw new Error(`${variantId} never reached FEED`);
+    };
+
+    // The descent is measured to the stopping distance, so the frame that arrives is already at
+    // resting height — hover height here, and the ground for a perching bird.
+    expect(heightOnArrival('hummingbird')).toBeCloseTo(0.6, 5);
+    expect(heightOnArrival('robin')).toBeCloseTo(0, 5);
+  });
+
+  it('climbs a hovering variant out from its hover height, not from the ground', () => {
+    const agent = createAnimalAgent({
+      id: 'hummingbird-2', speciesId: 'bird', variantId: 'hummingbird', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(0, 0, 4), random: () => 0, hasBirdbath: () => false,
+    });
+    agent.update(0.01);
+    for (let i = 0; i < 200 && agent.state !== 'FEED'; i += 1) agent.update(0.05);
+    agent.update(8.01);
+    expect(agent.state).toBe('LEAVE');
+
+    // Never dips toward the grass on the way out.
+    for (let i = 0; i < 10; i += 1) {
+      agent.update(0.02);
+      expect(agent.model.position.y).toBeGreaterThan(0.5);
+    }
+    for (let i = 0; i < 40; i += 1) agent.update(0.05);
+    expect(agent.model.position.y).toBeCloseTo(3, 5);
+  });
+
+  it('rejects an unknown bird variant', () => {
+    expect(() => createAnimalAgent({
+      id: 'pelican-1', speciesId: 'bird', variantId: 'pelican', feederPlacement: distantFeeder(),
+      start: new THREE.Vector3(0, 0, 3), random: () => 0, hasBirdbath: () => false,
+    })).toThrow(/Unknown bird variant/);
+  });
+
   it('pauses the chipmunk between darts', () => {
     const agent = createAnimalAgent({
       id: 'chipmunk-1', speciesId: 'chipmunk', feederPlacement: distantFeeder(),
