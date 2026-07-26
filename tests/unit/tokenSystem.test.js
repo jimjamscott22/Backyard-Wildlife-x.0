@@ -32,13 +32,13 @@ function createStubDomElement() {
   return element;
 }
 
-function setup({ onCollect = () => {} } = {}) {
+function setup({ onCollect = () => {}, wasDragged = () => false } = {}) {
   const scene = new THREE.Scene();
   const camera = createTopDownCamera();
   const domElement = createStubDomElement();
   const state = createGameState();
   const agents = [{ speciesId: 'bird', isDespawned: () => false, getHeadWorldPosition: () => new THREE.Vector3(0, 0, 0) }];
-  const tokenSystem = createTokenSystem({ scene, camera, domElement, agents, state, onCollect });
+  const tokenSystem = createTokenSystem({ scene, camera, domElement, agents, state, onCollect, wasDragged });
   // One Acorn-tick worth of time spawns a token at the agent's head.
   tokenSystem.update(TIMING.acornTickMs / 1000);
   scene.updateMatrixWorld(true);
@@ -108,6 +108,26 @@ describe('Acorn token collection', () => {
 
     expect(state.getState().balance).toBe(balanceBefore);
     expect(tokenSystem.wasPointerConsumed(event)).toBe(false);
+  });
+
+  it('does not collect when the gesture was a camera drag', () => {
+    const { state, domElement, tokenSystem } = setup({ wasDragged: () => true });
+    const balanceBefore = state.getState().balance;
+
+    const event = clickCentre(domElement);
+
+    expect(state.getState().balance).toBe(balanceBefore);
+    // Left unconsumed so the placement handler still gets its turn to discard the same drag.
+    expect(tokenSystem.wasPointerConsumed(event)).toBe(false);
+  });
+
+  it('ignores a non-primary button click', () => {
+    const { state, domElement } = setup();
+    const balanceBefore = state.getState().balance;
+
+    domElement.dispatchEvent(new window.MouseEvent('pointerup', { clientX: 400, clientY: 300, button: 2, bubbles: true }));
+
+    expect(state.getState().balance).toBe(balanceBefore);
   });
 
   it('expires an uncollected token', () => {

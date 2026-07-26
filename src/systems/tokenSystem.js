@@ -58,7 +58,11 @@ function pointerToNdc(event, domElement) {
   };
 }
 
-export function createTokenSystem({ scene, camera, domElement, agents, state, onCollect = () => {} }) {
+// Pointer events default `button` to 0 (primary). Anything else is a secondary or middle click,
+// which must not count as a game click.
+const isPrimaryButton = (event) => (event.button ?? 0) === 0;
+
+export function createTokenSystem({ scene, camera, domElement, agents, state, onCollect = () => {}, wasDragged = () => false }) {
   let tokens = [];
   let accumulatedMs = 0;
   let nextId = 0;
@@ -139,6 +143,9 @@ export function createTokenSystem({ scene, camera, domElement, agents, state, on
   }
 
   function onPointerUp(event) {
+    // An orbit drag that happens to finish over a token is a camera move, not a collect. The flag is
+    // read without consuming it so the placement handler still sees the drag and ignores it too.
+    if (!isPrimaryButton(event) || wasDragged()) return;
     // Tokens mid-collection are excluded, so a second click cannot double-credit one.
     const pickable = tokens.filter(({ collectingMs }) => collectingMs === null);
     if (pickable.length === 0) return;

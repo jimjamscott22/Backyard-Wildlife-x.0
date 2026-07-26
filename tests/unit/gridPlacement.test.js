@@ -106,6 +106,25 @@ describe('grid placement DOM wiring', () => {
     expect(state.getState().placements.size).toBe(0);
   });
 
+  it('ignores a non-primary button click', () => {
+    const { domElement, state } = setup();
+
+    domElement.dispatchEvent(new window.MouseEvent('pointerup', { clientX: 400, clientY: 300, button: 2, bubbles: true }));
+
+    expect(state.getState().balance).toBe(100);
+    expect(state.getState().placements.size).toBe(0);
+  });
+
+  it('hides the preview once the pointer leaves the canvas', () => {
+    const { domElement, preview } = setup();
+    domElement.dispatchEvent(centrePointer('pointermove'));
+    expect(preview.visible).toBe(true);
+
+    domElement.dispatchEvent(new window.MouseEvent('pointerleave', { bubbles: false }));
+
+    expect(preview.visible).toBe(false);
+  });
+
   it('clears the selection and hides the preview on Escape', () => {
     const { domElement, state, preview } = setup();
     domElement.dispatchEvent(centrePointer('pointermove'));
