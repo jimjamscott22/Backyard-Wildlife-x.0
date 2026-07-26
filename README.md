@@ -6,6 +6,8 @@ Place feeders on an 8×8 yard, welcome visiting wildlife, collect Acorns, and gr
 
 > **Project status:** Specification and implementation planning are complete. The playable application is not implemented yet.
 
+![Screenshot of the backyard diorama](docs/design-references/cardinal-visit-concept.png)
+
 ## The game
 
 The core loop is intentionally simple and relaxed:
@@ -23,7 +25,7 @@ There is no fail state, timer pressure, or competitive objective.
 - Cozy 8×8 backyard diorama with a two-tone lawn and wooden fence
 - Orthographic isometric camera with horizontal orbit, zoom, and top-down views
 - Grid-based placement with valid and invalid tile previews
-- Bluebirds, cardinals, squirrels, and chipmunks with distinct silhouettes and movement styles
+- Robins, cardinals, squirrels, and chipmunks with distinct silhouettes and movement styles
 - Capacity-aware wildlife spawning and a four-state animal lifecycle
 - Clickable Acorn tokens with species-specific values
 - Birdbath bonuses for spawn chance and feeding duration
@@ -46,7 +48,7 @@ Animals create collectible Acorn tokens every 10 seconds:
 
 | Species | Token value |
 |---|---:|
-| Bluebird | 2 Acorns |
+| Robin | 2 Acorns |
 | Cardinal | 5 Acorns |
 | Squirrel | 3 Acorns |
 | Chipmunk | 4 Acorns |
