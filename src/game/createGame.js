@@ -3,6 +3,7 @@ import { createScene } from '../scene/createScene.js';
 import { createYard } from '../scene/createYard.js';
 import { createSurroundings } from '../scene/createSurroundings.js';
 import { createAmbientLife } from '../scene/createAmbientLife.js';
+import { acquireMaterialCache } from '../scene/materials.js';
 import { createFeederAnimator } from '../systems/feederAnimator.js';
 import { createCameraController } from '../scene/cameraController.js';
 import { createGameState } from '../systems/gameState.js';
@@ -90,14 +91,27 @@ export function createGame({ canvasRegion, sidebarRegion, random = Math.random }
   };
 
   sceneApi.resize();
+  const releaseMaterialCache = acquireMaterialCache();
+  let destroyed = false;
 
   return {
     update,
     resize: sceneApi.resize,
     debug,
     destroy() {
-      sidebar.destroy(); placement.destroy(); tokenSystem.destroy(); spawnDirector.destroy();
-      cameraController.destroy(); floatingText.destroy(); sceneApi.destroy();
+      if (destroyed) return;
+      destroyed = true;
+      try {
+        sidebar.destroy();
+        placement.destroy();
+        tokenSystem.destroy();
+        spawnDirector.destroy();
+        cameraController.destroy();
+        floatingText.destroy();
+      } finally {
+        releaseMaterialCache();
+        sceneApi.destroy();
+      }
     },
   };
 }
