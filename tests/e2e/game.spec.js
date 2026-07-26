@@ -67,12 +67,14 @@ test('earns Acorns by collecting a token from a visiting animal', async ({ page 
   const collected = await page.evaluate(() => {
     const debug = window.__BACKYARD_DEBUG__;
     const canvas = document.querySelector('canvas');
-    const [token] = debug.getTokenScreenPositions();
+    const tokens = debug.getTokenScreenPositions();
+    const [token] = tokens;
     canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: token.x, clientY: token.y, bubbles: true }));
     const popup = document.querySelector('.floating-text');
     return {
       balance: debug.getSnapshot().balance,
       popupText: popup?.textContent ?? null,
+      before: tokens.length,
       remaining: debug.getTokenScreenPositions().length,
     };
   });
@@ -80,14 +82,14 @@ test('earns Acorns by collecting a token from a visiting animal', async ({ page 
   expect(collected.balance).toBeGreaterThan(0);
   expect(collected.popupText).toBe(`+${collected.balance}`);
   // The collected token stops being collectable immediately, so it cannot be credited twice.
-  expect(collected.remaining).toBe(0);
+  expect(collected.remaining).toBe(collected.before - 1);
   await expect(page.getByTestId('acorn-balance')).toHaveText(String(collected.balance));
 });
 
-test('spawns a smaller cardinal visitor whose Acorn pays out 5', async ({ page }) => {
-  await page.goto('/?seed=9');
+async function spawnSeededBirdAndCollect(page, seed) {
+  await page.goto(`/?seed=${seed}`);
 
-  const result = await page.evaluate(() => {
+  return page.evaluate(() => {
     const debug = window.__BACKYARD_DEBUG__;
     const canvas = document.querySelector('canvas');
     document.querySelector('button[data-item-id="birdFeeder"]').click();
@@ -100,6 +102,18 @@ test('spawns a smaller cardinal visitor whose Acorn pays out 5', async ({ page }
     canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: token.x, clientY: token.y, bubbles: true }));
     return { animal, balance: debug.getSnapshot().balance };
   });
+}
+
+test('spawns a robin visitor whose Acorn pays out 2', async ({ page }) => {
+  const result = await spawnSeededBirdAndCollect(page, 0);
+
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'robin', tokenValue: 2 });
+  expect(result.balance).toBe(77);
+  await expect(page.getByTestId('acorn-balance')).toHaveText('77');
+});
+
+test('spawns a smaller cardinal visitor whose Acorn pays out 5', async ({ page }) => {
+  const result = await spawnSeededBirdAndCollect(page, 9);
 
   expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'cardinal', tokenValue: 5 });
   expect(result.balance).toBe(80);

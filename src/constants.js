@@ -1,10 +1,13 @@
 export const PALETTE = Object.freeze({
   grass: 0x8fbf5e, grassAlt: 0x85b455, soil: 0xc79a6b,
   fenceRail: 0xb5854f, fencePost: 0x96683a, sky: 0xffe3b3,
-  hemisphereGround: 0x7a9a4b, sun: 0xffd9a0, bird: 0x6ba8d9,
-  birdBelly: 0xf2a65a, cardinal: 0xd83b32, cardinalDark: 0x9f2726,
+  hemisphereGround: 0x7a9a4b, sun: 0xffd9a0,
+  robinBack: 0x858078, robinHead: 0x53534e, robinBreast: 0xd96f32,
+  robinWing: 0x686862, robinTail: 0x3d403c, robinEyeRing: 0xe8dfc9,
+  robinBeak: 0xe5a638, cardinal: 0xd83b32, cardinalDark: 0x9f2726,
   cardinalBelly: 0xeb5545, squirrel: 0xc2703e, chipmunk: 0xd9a05b,
-  chipmunkStripe: 0xfff0cf, panel: 0xfff6e5, text: 0x6b4e2e,
+  chipmunkStripe: 0xfff0cf, berry: 0xf2a65a, water: 0x6ba8d9,
+  panel: 0xfff6e5, text: 0x6b4e2e,
   acorn: 0xc9762f, black: 0x1f1912, hover: 0xffffff, invalid: 0xd9534f,
   // Lighter and warmer than the mown lawn so the ground beyond the fence reads as sunlit distance
   // and stays in key with the warm palette instead of walling the frame with saturated green.
@@ -41,8 +44,8 @@ export const SPECIES = Object.freeze({
 });
 
 export const BIRD_VARIANTS = Object.freeze({
-  bluebird: Object.freeze({
-    id: 'bluebird', name: 'Bluebird', speciesId: 'bird', weight: 3, tokenValue: 2, modelScale: 1,
+  robin: Object.freeze({
+    id: 'robin', name: 'Robin', speciesId: 'bird', weight: 3, tokenValue: 2, modelScale: 1,
   }),
   cardinal: Object.freeze({
     id: 'cardinal', name: 'Cardinal', speciesId: 'bird', weight: 1, tokenValue: 5, modelScale: 0.8,

@@ -31,8 +31,8 @@ describe('spawn director rules', () => {
   });
 
   it('makes cardinals an occasional bird-feeder visitor', () => {
-    expect(chooseBirdVariant(() => 0).id).toBe('bluebird');
-    expect(chooseBirdVariant(() => 0.74).id).toBe('bluebird');
+    expect(chooseBirdVariant(() => 0).id).toBe('robin');
+    expect(chooseBirdVariant(() => 0.74).id).toBe('robin');
     expect(chooseBirdVariant(() => 0.75).id).toBe('cardinal');
     expect(chooseBirdVariant(() => 0.99).id).toBe('cardinal');
   });

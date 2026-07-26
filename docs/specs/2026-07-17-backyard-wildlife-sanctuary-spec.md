@@ -126,15 +126,15 @@ ENTER → APPROACH → FEED → LEAVE → DESPAWN
 
 | Species ID | Display name | Speed | Movement style | Token value |
 |---|---|---:|---|---:|
-| `bird` | Bluebird or cardinal | 3.5 u/s | Fly at about `y = 3`, then descend during the final approach | 2 or 5 |
+| `bird` | Robin or cardinal | 3.5 u/s | Fly at about `y = 3`, then descend during the final approach | 2 or 5 |
 | `squirrel` | Squirrel | 2.5 u/s | Ground travel with a visible sinusoidal hop | 3 |
 | `chipmunk` | Chipmunk | 3.0 u/s | Ground darts for 0.45 s, then pauses for 0.18 s | 4 |
 
 All species also have a subtle idle bob while feeding. Frame delta is clamped to 50 ms before simulation updates so tab restoration does not teleport agents or skip timers.
 
-Bird Feeder visitors are selected from a 3:1 weighted mix of bluebirds and cardinals. Cardinals use
+Bird Feeder visitors are selected from a 3:1 weighted mix of robins and cardinals. Cardinals use
 the same bird lifecycle and count toward the Bird checklist, but render at 80% scale and produce
-5-Acorn tokens instead of the bluebird's 2-Acorn tokens.
+5-Acorn tokens instead of the robin's 2-Acorn tokens.
 
 ### 7.4 Acorn tokens
 
@@ -157,8 +157,9 @@ the same bird lifecycle and count toward the Bird checklist, but render at 80% s
 | Fence rails | `#B5854F` |
 | Fence posts | `#96683A` |
 | Sky and fog | `#FFE3B3` |
-| Bird | `#6BA8D9` |
-| Bird belly | `#F2A65A` |
+| Robin back | `#858078` |
+| Robin head | `#53534E` |
+| Robin breast | `#D96F32` |
 | Squirrel | `#C2703E` |
 | Chipmunk | `#D9A05B` |
 | Chipmunk stripe | `#FFF0CF` |
@@ -179,7 +180,8 @@ the same bird lifecycle and count toward the Bird checklist, but render at 80% s
 
 - Every animal is assembled from two to four primary colored primitives, with separate tiny black bead-eye primitives allowed in addition.
 - Heads are deliberately oversized relative to bodies.
-- Bird includes blue body/head, orange belly, black eyes, and small cone beak.
+- Robin includes an elongated gray-brown body, charcoal head, orange breast, pale eye arcs, yellow cone beak, and long dark tail.
+- Cardinal includes a compact red body, pointed crest, black face mask, orange cone beak, and dark red wings and tail.
 - Squirrel includes warm orange-brown body/head, black eyes, and a chunky curved-looking tail approximated with overlapping primitives.
 - Chipmunk includes tawny body/head, black eyes, and a visible cream stripe.
 - Feeders and Birdbath must be identifiable at isometric zoom through silhouette and catalog color, not texture.

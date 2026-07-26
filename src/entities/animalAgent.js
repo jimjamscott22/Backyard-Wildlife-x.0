@@ -57,7 +57,7 @@ function moveToward(model, target, distanceStep) {
 
 export function createAnimalAgent({ id, speciesId, variantId, feederPlacement, start, random, hasBirdbath }) {
   const species = SPECIES[speciesId];
-  const resolvedVariantId = speciesId === 'bird' ? (variantId ?? 'bluebird') : null;
+  const resolvedVariantId = speciesId === 'bird' ? (variantId ?? 'robin') : null;
   const variant = resolvedVariantId ? BIRD_VARIANTS[resolvedVariantId] : null;
   if (resolvedVariantId && !variant) throw new Error(`Unknown bird variant: ${resolvedVariantId}`);
   const model = createAnimalModel(speciesId, resolvedVariantId);

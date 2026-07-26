@@ -36,7 +36,7 @@ function createBerryBush() {
     [0.08, 0.24, -0.24], [-0.1, 0.36, -0.2], [0.24, 0.28, 0.1],
   ];
   for (const [x, y, z] of berryOffsets) {
-    group.add(mesh(new THREE.SphereGeometry(0.05, 6, 6), PALETTE.birdBelly, new THREE.Vector3(x, y, z)));
+    group.add(mesh(new THREE.SphereGeometry(0.05, 6, 6), PALETTE.berry, new THREE.Vector3(x, y, z)));
   }
   return group;
 }
@@ -66,7 +66,7 @@ function createBirdbath() {
 
   // The water surface and ripples animate their own opacity, so they cannot use the shared material
   // cache — any other mesh asking for the same colour would inherit whatever they last set.
-  const waterMaterial = createMaterial(PALETTE.bird, { transparent: true, opacity: 0.85, shared: false });
+  const waterMaterial = createMaterial(PALETTE.water, { transparent: true, opacity: 0.85, shared: false });
   const water = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 10), waterMaterial);
   water.position.set(0, WATER_REST_Y, 0);
   group.add(water);

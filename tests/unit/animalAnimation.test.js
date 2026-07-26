@@ -23,6 +23,16 @@ describe('animal parts', () => {
     expect(parts.tailSegments[1].parent).toBe(parts.tailSegments[0]);
   });
 
+  it('builds robins with an elongated dark tail, pale eye rings, legs, and a smaller head', () => {
+    const robin = createAnimalModel('bird', 'robin');
+    const { eyeRings, legs, tailSegments } = robin.userData.parts;
+    expect(robin.scale.x).toBe(1);
+    expect(robin.userData.variantId).toBe('robin');
+    expect(eyeRings).toHaveLength(2);
+    expect(legs).toHaveLength(2);
+    expect(tailSegments[1].parent).toBe(tailSegments[0]);
+  });
+
   it('builds cardinals smaller with a crest, dark face mask, and the shared bird rig', () => {
     const cardinal = createAnimalModel('bird', 'cardinal');
     const { crest, faceMask, wingLeft, wingRight } = cardinal.userData.parts;
@@ -35,7 +45,7 @@ describe('animal parts', () => {
   });
 
   it('keeps the head offsets the Acorn tokens are placed from', () => {
-    expect(createAnimalModel('bird').userData.headOffsetY).toBe(0.9);
+    expect(createAnimalModel('bird').userData.headOffsetY).toBe(0.78);
     expect(createAnimalModel('bird', 'cardinal').userData.headOffsetY).toBeCloseTo(0.72);
     expect(createAnimalModel('squirrel').userData.headOffsetY).toBe(0.75);
     expect(createAnimalModel('chipmunk').userData.headOffsetY).toBe(0.55);
