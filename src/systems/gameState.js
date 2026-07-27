@@ -1,4 +1,4 @@
-import { INITIAL_STATE, ITEMS, SPECIES } from '../constants.js';
+import { guideEntryId, INITIAL_STATE, ITEMS, SPECIES } from '../constants.js';
 import { credit, spend } from './economy.js';
 
 export function createGameState() {
@@ -26,9 +26,13 @@ export function createGameState() {
       return true;
     },
     creditAcorns(amount) { balance = credit(balance, amount); notify(); },
-    recordVisit(speciesId) {
+    // Recorded against the field guide entry, not the species: a Cardinal counts as a Cardinal.
+    // Species with named variants therefore require one, since they have no entry of their own.
+    recordVisit(speciesId, variantId = null) {
       if (!SPECIES[speciesId]) throw new Error(`Unknown species: ${speciesId}`);
-      visitCounts[speciesId] += 1; notify();
+      const entryId = guideEntryId(speciesId, variantId);
+      if (!(entryId in visitCounts)) throw new Error(`Unknown field guide entry: ${entryId}`);
+      visitCounts[entryId] += 1; notify();
     },
   };
 }

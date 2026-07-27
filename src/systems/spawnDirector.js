@@ -2,11 +2,17 @@ import * as THREE from 'three';
 import { BIRD_VARIANTS, ITEMS, SPECIES, TIMING, WORLD } from '../constants.js';
 import { createAnimalAgent } from '../entities/animalAgent.js';
 
+// With seven placeable items the uncapped formula would reach near-certainty and make the roll
+// meaningless. The specialist feeders are meant to buy variety rather than raw throughput, so the
+// chance is capped above the three-attractor-plus-Birdbath value the starting catalog already hits.
+export const MAX_SPAWN_CHANCE = 0.75;
+
 export function getSpawnChance(placements) {
   const ids = [...placements.values()].map(({ itemId }) => itemId);
   const attractors = new Set(ids.filter((id) => ITEMS[id].kind === 'attractor'));
   if (attractors.size === 0) return 0;
-  return 0.15 + 0.12 * attractors.size + (ids.includes('birdbath') ? 0.10 : 0);
+  const chance = 0.15 + 0.12 * attractors.size + (ids.includes('birdbath') ? 0.10 : 0);
+  return Math.min(chance, MAX_SPAWN_CHANCE);
 }
 
 export function getEligibleSpecies(placements, agents) {
@@ -16,7 +22,7 @@ export function getEligibleSpecies(placements, agents) {
     activeCounts.set(key, (activeCounts.get(key) ?? 0) + 1);
   }
   return Object.values(SPECIES).flatMap((species) => {
-    const matching = [...placements.values()].filter(({ itemId }) => itemId === species.itemId);
+    const matching = [...placements.values()].filter(({ itemId }) => species.itemIds.includes(itemId));
     const availableFeeders = matching.filter(({ tileKey }) => (activeCounts.get(tileKey) ?? 0) < WORLD.feederCapacity);
     return availableFeeders.length ? [{ id: species.id, species, weight: matching.length, availableFeeders }] : [];
   });
@@ -29,8 +35,16 @@ export function weightedChoice(options, random) {
   return options.find((option) => (cursor -= option.weight) < 0) ?? options.at(-1);
 }
 
-export function chooseBirdVariant(random) {
-  return weightedChoice(Object.values(BIRD_VARIANTS), random);
+export function variantsForItem(itemId) {
+  return Object.values(BIRD_VARIANTS).filter((variant) => variant.itemId === itemId);
+}
+
+// Rolled after the feeder is chosen, from that feeder's variants only. Which feeders a player owns
+// is therefore the only thing deciding which birds they can ever see.
+export function chooseBirdVariant(random, itemId) {
+  const variants = variantsForItem(itemId);
+  if (variants.length === 0) throw new Error(`No bird variants for item: ${itemId}`);
+  return weightedChoice(variants, random);
 }
 
 function chooseEntryPoint(random) {
@@ -67,7 +81,7 @@ export function createSpawnDirector({ scene, state, agents, random }) {
     if (!chosen) return;
 
     const feederPlacement = chosen.availableFeeders[Math.floor(random() * chosen.availableFeeders.length)];
-    const variant = chosen.id === 'bird' ? chooseBirdVariant(random) : null;
+    const variant = chosen.id === 'bird' ? chooseBirdVariant(random, feederPlacement.itemId) : null;
 
     nextId += 1;
     const agent = createAnimalAgent({
@@ -82,7 +96,7 @@ export function createSpawnDirector({ scene, state, agents, random }) {
 
     scene.add(agent.model);
     agents.push(agent);
-    state.recordVisit(chosen.id);
+    state.recordVisit(chosen.id, variant?.id);
   }
 
   function update(deltaSeconds) {

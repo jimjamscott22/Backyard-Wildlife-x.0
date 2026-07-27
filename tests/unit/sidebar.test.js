@@ -3,18 +3,52 @@ import { describe, expect, it } from 'vitest';
 import { createSidebar, toSidebarViewModel } from '../../src/ui/createSidebar.js';
 import { createGameState } from '../../src/systems/gameState.js';
 
+const viewOf = (visitCounts) => toSidebarViewModel({
+  balance: 30,
+  selectedItemId: 'birdFeeder',
+  placements: new Map(),
+  visitCounts,
+});
+
+const entriesOf = (view) => view.guide.flatMap(({ entries }) => entries);
+const entryOf = (view, id) => entriesOf(view).find((entry) => entry.id === id);
+
 describe('sidebar view model', () => {
-  it('marks selection, affordability, and visited species', () => {
-    const view = toSidebarViewModel({
-      balance: 30,
-      selectedItemId: 'birdFeeder',
-      placements: new Map(),
-      visitCounts: { bird: 2, squirrel: 0, chipmunk: 1 },
-    });
+  it('marks selection and affordability', () => {
+    const view = viewOf({ robin: 2 });
     expect(view.items.find(({ id }) => id === 'birdFeeder')).toMatchObject({ selected: true, affordable: true });
     expect(view.items.find(({ id }) => id === 'berryBush').affordable).toBe(false);
-    expect(view.species.find(({ id }) => id === 'bird')).toMatchObject({ visited: true, count: 2 });
-    expect(view.species.find(({ id }) => id === 'squirrel').visited).toBe(false);
+  });
+
+  it('tracks bird variants as separate field guide entries', () => {
+    const view = viewOf({ robin: 2, cardinal: 1 });
+    expect(entryOf(view, 'robin')).toMatchObject({ name: 'Robin', count: 2, countLabel: '2', visited: true });
+    expect(entryOf(view, 'cardinal')).toMatchObject({ name: 'Cardinal', count: 1, visited: true });
+    // Every bird variant is its own entry rather than folding into a single "Bird" tally.
+    expect(entriesOf(view).map(({ id }) => id)).toEqual([
+      'robin', 'mourningDove', 'cardinal', 'blueJay', 'goldfinch', 'houseFinch',
+      'chickadee', 'downyWoodpecker', 'hummingbird', 'squirrel', 'chipmunk',
+    ]);
+  });
+
+  it('hides the name and count of anything not yet seen', () => {
+    const view = viewOf({ robin: 1 });
+    expect(entryOf(view, 'blueJay')).toMatchObject({ name: '???', countLabel: '—', visited: false });
+    expect(entryOf(view, 'blueJay').hint).toBe('Not yet seen');
+    // A discovered row names the feeder that draws it; an undiscovered one gives nothing away.
+    expect(entryOf(view, 'robin').hint).toBe('Robin · Bird Feeder · 2 Acorns per token');
+    expect(entryOf(view, 'hummingbird').hint).toBe('Not yet seen');
+  });
+
+  it('counts discovery progress across every entry', () => {
+    expect(viewOf({})).toMatchObject({ discovered: 0, total: 11 });
+    expect(viewOf({ robin: 3, squirrel: 1 })).toMatchObject({ discovered: 2, total: 11 });
+  });
+
+  it('labels only the groups that hold more than one entry', () => {
+    const view = viewOf({});
+    expect(view.guide.find(({ speciesId }) => speciesId === 'bird')).toMatchObject({ name: 'Birds', showLabel: true });
+    expect(view.guide.find(({ speciesId }) => speciesId === 'squirrel').showLabel).toBe(false);
   });
 });
 
@@ -34,7 +68,8 @@ function mount() {
 }
 
 const itemButton = (container, id) => container.querySelector(`button[data-item-id="${id}"]`);
-const speciesRow = (container, id) => container.querySelector(`li[data-species-id="${id}"]`);
+const entryRow = (container, id) => container.querySelector(`li[data-entry-id="${id}"]`);
+const rowText = (row) => [...row.querySelectorAll('span')].map((span) => span.textContent);
 
 describe('sidebar DOM wiring', () => {
   it('disables unaffordable item buttons and enables affordable ones', () => {
@@ -65,15 +100,39 @@ describe('sidebar DOM wiring', () => {
     expect(state.getState().selectedItemId).toBe('peanutPlatform');
   });
 
-  it('check-marks a species once it has visited', () => {
+  it('reveals a field guide entry once its variant has visited', () => {
     const { container, state } = mount();
-    expect(speciesRow(container, 'bird').classList.contains('is-visited')).toBe(false);
+    expect(rowText(entryRow(container, 'cardinal'))).toEqual(['???', '—']);
+    expect(entryRow(container, 'cardinal').classList.contains('is-visited')).toBe(false);
 
-    state.recordVisit('bird');
+    state.recordVisit('bird', 'cardinal');
 
-    const row = speciesRow(container, 'bird');
+    const row = entryRow(container, 'cardinal');
     expect(row.classList.contains('is-visited')).toBe(true);
-    expect(row.querySelectorAll('span')[1].textContent).toBe('1');
+    expect(rowText(row)).toEqual(['Cardinal', '1']);
+    // Sightings of one variant must not reveal any of the others.
+    expect(rowText(entryRow(container, 'robin'))).toEqual(['???', '—']);
+  });
+
+  it('nests bird variants under a group label and leaves lone species unnested', () => {
+    const { container } = mount();
+    expect(container.querySelector('li.checklist-group').textContent).toBe('Birds');
+    expect(entryRow(container, 'blueJay').classList.contains('is-nested')).toBe(true);
+    expect(entryRow(container, 'squirrel').classList.contains('is-nested')).toBe(false);
+  });
+
+  it('shows discovery progress in the field guide heading', () => {
+    const { container, state } = mount();
+    const title = container.querySelector('[data-testid="guide-title"]');
+    expect(title.textContent).toBe('Field guide · 0/11');
+
+    state.recordVisit('squirrel');
+    expect(title.textContent).toBe('Field guide · 1/11');
+
+    // A repeat sighting raises the count without changing how many entries are discovered.
+    state.recordVisit('squirrel');
+    expect(title.textContent).toBe('Field guide · 1/11');
+    expect(rowText(entryRow(container, 'squirrel'))).toEqual(['Squirrel', '2']);
   });
 
   it('toggles the top-down button label and notifies on click', () => {

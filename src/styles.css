@@ -142,13 +142,43 @@ html, body {
 .checklist-row {
   display: flex;
   justify-content: space-between;
+  gap: 0.4rem;
   padding: 0.25rem 0;
+}
+
+/* The marker is a flex item too, so the name has to absorb the slack or it floats to the middle. */
+.checklist-row > span:first-child {
+  flex: 1;
+}
+
+.checklist-group {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a2825c;
+  padding-top: 0.15rem;
+}
+
+.checklist-row.is-nested {
+  padding-left: 0.85rem;
 }
 
 .checklist-row.is-visited::before {
   content: "\2713 ";
   color: #c9762f;
   font-weight: 700;
+}
+
+/* Same width as the check mark, so discovering an entry does not shift the column. */
+.checklist-row:not(.is-visited)::before {
+  content: "\00b7 ";
+  color: #c9a67f;
+  font-weight: 700;
+}
+
+.checklist-row:not(.is-visited) {
+  color: #a89078;
 }
 
 .floating-text-layer {

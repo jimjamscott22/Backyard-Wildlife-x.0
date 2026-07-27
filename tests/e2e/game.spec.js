@@ -86,13 +86,14 @@ test('earns Acorns by collecting a token from a visiting animal', async ({ page 
   await expect(page.getByTestId('acorn-balance')).toHaveText(String(collected.balance));
 });
 
-async function spawnSeededBirdAndCollect(page, seed) {
+async function spawnSeededVisitorAndCollect(page, { seed, itemId = 'birdFeeder', credit = 0 }) {
   await page.goto(`/?seed=${seed}`);
 
-  return page.evaluate(() => {
+  return page.evaluate(({ itemId, credit }) => {
     const debug = window.__BACKYARD_DEBUG__;
     const canvas = document.querySelector('canvas');
-    document.querySelector('button[data-item-id="birdFeeder"]').click();
+    if (credit > 0) debug.creditAcorns(credit);
+    document.querySelector(`button[data-item-id="${itemId}"]`).click();
     const point = debug.getTileScreenPosition('3:3');
     canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: point.x, clientY: point.y, bubbles: true }));
 
@@ -101,8 +102,10 @@ async function spawnSeededBirdAndCollect(page, seed) {
     const [token] = debug.getTokenScreenPositions();
     canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: token.x, clientY: token.y, bubbles: true }));
     return { animal, balance: debug.getSnapshot().balance };
-  });
+  }, { itemId, credit });
 }
+
+const spawnSeededBirdAndCollect = (page, seed) => spawnSeededVisitorAndCollect(page, { seed });
 
 test('spawns a robin visitor whose Acorn pays out 2', async ({ page }) => {
   const result = await spawnSeededBirdAndCollect(page, 0);
@@ -118,6 +121,78 @@ test('spawns a smaller cardinal visitor whose Acorn pays out 5', async ({ page }
   expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'cardinal', tokenValue: 5 });
   expect(result.balance).toBe(80);
   await expect(page.getByTestId('acorn-balance')).toHaveText('80');
+});
+
+test('spawns a mourning dove that walks in at ground level and pays out 3', async ({ page }) => {
+  const result = await spawnSeededBirdAndCollect(page, 7);
+
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'mourningDove', tokenValue: 3 });
+  // Never leaves the ground: the walk in is flat and feeding only bobs it by 0.04, where a flying
+  // variant cruises at 3 units up. Exact ground height during the approach is covered by unit tests.
+  expect(Math.abs(result.animal.position[1])).toBeLessThan(0.05);
+  expect(result.balance).toBe(78);
+  await expect(page.getByTestId('acorn-balance')).toHaveText('78');
+});
+
+test('spawns a rare blue jay whose Acorn pays out 6', async ({ page }) => {
+  const result = await spawnSeededBirdAndCollect(page, 35);
+
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'blueJay', tokenValue: 6 });
+  expect(result.balance).toBe(81);
+  await expect(page.getByTestId('acorn-balance')).toHaveText('81');
+});
+
+test('a Nyjer Sock draws a goldfinch the Bird Feeder never could', async ({ page }) => {
+  const result = await spawnSeededVisitorAndCollect(page, { seed: 0, itemId: 'nyjerSock' });
+
+  // The same seed on a Bird Feeder produces a robin, so the feeder is what decides the variant.
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'goldfinch', tokenValue: 4 });
+  expect(result.balance).toBe(39);
+});
+
+test('a Suet Cage draws a downy woodpecker worth 9', async ({ page }) => {
+  const result = await spawnSeededVisitorAndCollect(page, { seed: 9, itemId: 'suetCage' });
+
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'downyWoodpecker', tokenValue: 9 });
+  expect(result.balance).toBe(29);
+});
+
+test('a Nectar Feeder draws a hummingbird that hovers to feed', async ({ page }) => {
+  // Costs 120 against a starting balance of 100, so it cannot be bought without earning first.
+  const result = await spawnSeededVisitorAndCollect(page, { seed: 0, itemId: 'nectarFeeder', credit: 50 });
+
+  expect(result.animal).toMatchObject({ speciesId: 'bird', variantId: 'hummingbird', tokenValue: 15 });
+  // Holding station in the air rather than perched on the grass like every other feeding bird.
+  expect(result.animal.position[1]).toBeGreaterThan(0.5);
+  expect(result.balance).toBe(45);
+});
+
+test('cannot afford the Nectar Feeder on the starting balance', async ({ page }) => {
+  await page.goto('/');
+  const button = page.locator('button[data-item-id="nectarFeeder"]');
+  await expect(button).toBeDisabled();
+  await expect(page.locator('button[data-item-id="birdFeeder"]')).toBeEnabled();
+});
+
+test('reveals only the bird variant that visited in the field guide', async ({ page }) => {
+  await page.goto('/?seed=9');
+  const guide = page.getByTestId('guide-title');
+  await expect(guide).toHaveText('Field guide · 0/11');
+
+  await page.evaluate(() => {
+    const debug = window.__BACKYARD_DEBUG__;
+    document.querySelector('button[data-item-id="birdFeeder"]').click();
+    const point = debug.getTileScreenPosition('3:3');
+    document.querySelector('canvas').dispatchEvent(
+      new PointerEvent('pointerup', { clientX: point.x, clientY: point.y, bubbles: true }),
+    );
+    debug.advance(10);
+  });
+
+  await expect(guide).toHaveText('Field guide · 1/11');
+  await expect(page.locator('li[data-entry-id="cardinal"]')).toContainText('Cardinal');
+  // The robin shares the feeder but has not been seen, so it stays anonymous.
+  await expect(page.locator('li[data-entry-id="robin"]')).toContainText('???');
 });
 
 test('toggles top-down view and restores isometric position', async ({ page }) => {

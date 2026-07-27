@@ -33,4 +33,19 @@ describe('game state', () => {
     expect(state.getState().visitCounts.chipmunk).toBe(1);
     expect(state.getState().balance).toBe(104);
   });
+
+  it('records a bird visit against its variant, leaving the other variants untouched', () => {
+    const state = createGameState();
+    state.recordVisit('bird', 'blueJay');
+    state.recordVisit('bird', 'blueJay');
+    expect(state.getState().visitCounts).toMatchObject({ blueJay: 2, robin: 0, cardinal: 0 });
+  });
+
+  it('rejects an unknown species and a bird with no variant to record against', () => {
+    const state = createGameState();
+    expect(() => state.recordVisit('pangolin')).toThrow(/Unknown species/);
+    // Birds have no entry of their own, so a variantless sighting has nowhere to go.
+    expect(() => state.recordVisit('bird')).toThrow(/Unknown field guide entry/);
+    expect(() => state.recordVisit('bird', 'pelican')).toThrow(/Unknown field guide entry/);
+  });
 });
